@@ -77,7 +77,7 @@ BVE ResourceBridge は、BVE Trainsim 5.8（x86）の Direct3D9 呼び出しを 
     2 体系。詳細は公式案内をご確認ください。BveEX の利用条件は BveEX 本体に
     独立して適用され、本プラグインの MIT ライセンスには影響しません）。
 - .NET Framework 4.x（Windows / BveEX 側が提供）
-- Windows 10/11、Direct3D9 互換ハードウェア
+- 64 ビット版 Windows（Windows 11 で試験）、Direct3D9 互換ハードウェア
 - x86 クライアントは 32bit プロセス内でのみ動作します（64bit プロセスでは
   読み込みません）。
 
@@ -95,11 +95,14 @@ BVE ResourceBridge は、BVE Trainsim 5.8（x86）の Direct3D9 呼び出しを 
 - 撤去: 通常アンインストーラーは所有する導入物を撤去しますが、**設定（config.txt）
   とログは既定で保持します**（保持の既定は Yes）。詳細は
   [installer/README.md](installer/README.md) を参照してください。
-- 実ログ（`%LOCALAPPDATA%\BveResourceBridge\logs\`）を報告に添える場合は、
-  **事前に個人情報（ユーザー名・絶対パス等）を除去してください**。
 
 ## 既知の制限
 
+- 描画した画像を読み戻す拡張機能を併用すると、表示が乱れる場合があります。
+  初回はそのような拡張機能を無効にしてお試しください。
+  [1×1 面の読み戻しなど、既知の制限の詳細](docs/known-limitations.md)
+- 効果は路線や車両によって異なります。フレームレートの向上や、パソコン全体の
+  メモリ使用量の削減を保証するものではありません。
 - クライアント/サーバーは**ペアで運用**します。バージョン文字列は全世代で同一
   （`remix-main+19a5cf77`）です。ペアは PairId と SHA-256 で確認してください。
   異なる世代のペア混在は非対応です。
@@ -107,16 +110,18 @@ BVE ResourceBridge は、BVE Trainsim 5.8（x86）の Direct3D9 呼び出しを 
   BVE 本体は起動していません。詳細は[試験ガイド](docs/testing.md)を参照してください。
 - Tracy プロファイラー有効ビルド、上流の NvRemixLauncher、gametargets 構成は
   本リポジトリ未収録です（[docs/build.md](docs/build.md)）。
-- パフォーマンス、完全互換性、安全性に関する断言は行いません。
 
 ## 不具合報告
 
-GitHub Issues（公開後）を予定。報告時は以下を添えてください:
+画面の乱れや起動時のエラーなどは、**[X の @bellpepper0606](https://x.com/bellpepper0606) 宛ての DM** でお知らせください。
+X をお使いでない方は、[お問い合わせフォーム](https://bellpepper0606.github.io/contact.html)もご利用いただけます。
 
-- BVE/BveEX のバージョン、OS
-- `%LOCALAPPDATA%\BveResourceBridge\logs\` のログ
-- `package.txt` の PairId と SHA-256（どのペアを使用したか）
-- 再現手順
+どの場面で、何をしたときに、どうなったかをお知らせください。
+分かれば BVE ResourceBridge のバージョンも添えてください。
+
+画像やログを送る前に、**ユーザー名や個人のフォルダー名を伏せてください**。
+ログは `%LOCALAPPDATA%\BveResourceBridge\logs\` にあります。該当箇所だけで構いません。
+最新の受付案内は[配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/)をご覧ください。
 
 ## ライセンス
 

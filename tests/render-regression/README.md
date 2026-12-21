@@ -91,10 +91,8 @@ queryfix targets):
 
 ## Proxy conditions (what this suite stands in for)
 
-The suite is a **proxy**: it exercises each D3D9 API surface under controlled
-conditions that mirror how the observed call sites use them, so a bridge that renders
-these frames identically to stock is very likely to render the real workload
-identically too. Key proxy conditions:
+The suite uses synthetic geometry, textures and draw sequences to test specific
+D3D9 behaviors. The comparisons apply only to the cases and conditions listed here.
 
 - **Index windows are valid.** Every UP draw keeps its indices inside
   `[MinIndex, MinIndex+NumVertices)`. This is the invariant a broken client violates
@@ -141,26 +139,25 @@ identically too. Key proxy conditions:
 
 ## Bridge pair execution (runner)
 
-`run-render-regression.ps1` orchestrates the full matrix in one fresh
-`runs\render-regression-<ts>\` directory: reproducible build, stock captures (x2 +
-stability compare), a frozen-gen4 pair run, a frozen-gen3 negative-control run, the
-comparator 1-pixel sanity, and the structural negative tests, then `results.csv` +
-`summary.txt`. Exit `0` only when every gate passes.
+`run-render-regression.ps1` creates a fresh output directory for each run. It builds
+the test program, checks two stock captures for stability, compares the supplied
+bridge pair against stock, and tests the comparator with a one-pixel change and
+malformed inputs. It writes `results.csv` and `summary.txt` and returns `0` only
+when all enabled checks pass.
 
 ```
-& run-render-regression.ps1 [-TimeoutSec 240] [-SkipGen3]
-    [-Gen4PayloadDir <dir>] [-Gen3PayloadDir <dir>]
+& .\run-render-regression.ps1 -Gen4PayloadDir <dir> [-TimeoutSec 240]
+    [-Gen3PayloadDir <dir>] [-SkipGen3]
     [-Gen4ClientSha <sha>] [-Gen4ServerSha <sha>]
     [-Gen3ClientSha <sha>] [-Gen3ServerSha <sha>]
     [-Gen4PairId <id>] [-Gen3PairId <id>]
 ```
 
-The payload dirs and expected SHA-256 hashes are **parameters**; the defaults are the
-known frozen kit hashes. Verification is a **fixed match of the actual file hash
-against the expected value** — not merely self-consistency with the payload's own
-`package.txt` (the manifest is cross-checked secondarily). Override the parameters to
-run a different/future build. `-SkipGen3` skips the negative-control pair and requires
-no gen3 input.
+Pass the package's `payload` directory, not its parent. The runner always checks
+the client, server and configuration hashes against `package.txt`. You can also
+provide independent client/server hashes and a PairId; there are no built-in pins.
+The optional gen3 negative control requires a separate, older pair. Omit
+`-Gen3PayloadDir` or pass `-SkipGen3` to run without it.
 
 A bridge pair is run by mirroring its payload next to the test exe — the client is
 copied as `d3d9.dll` and `.trex\NvRemixBridge.exe` + `.trex\bridge.conf` sit beside
@@ -172,15 +169,12 @@ which d3d9 was loaded (system for stock, the app-dir client for bridge runs).
 
 **Safety gates:**
 
-- **Preflight aborts** (exit 3, touching nothing) if `BveTs`, `NvRemixBridge`, or a
-  previous `render_regression-x86` is already running — the suite never runs alongside
-  another BVE/bridge workload.
-- **Server cleanup is definite-link-only.** A `NvRemixBridge` process is force-killed
-  only when **all** of these hold: its exe path exactly matches this run's dedicated
-  payload server, **and** its parent is this run's suite exe, **and** it was created
-  inside this run's time window (PID-reuse guard). Anything else is left untouched and
-  **reported as a failure** (never silently ignored, never killed by PID-diff alone).
-  Natural exit is the baseline; the kill path is a timeout-only safety net.
+- **Preflight aborts** (exit 3) if it detects BVE, a bridge server, another render
+  test or a boundary probe. It leaves those processes untouched.
+- The runner never force-stops `NvRemixBridge`. It waits up to 15 seconds for a
+  server linked to the current capture to exit. A lingering or unrelated server
+  is left untouched and reported as a failure. On capture timeout, the runner
+  may terminate only the test program it started.
 - Each subprocess runs in its **own independent working directory** (its capture out
   dir / a per-compare work dir), never the shared build or current directory.
 
@@ -188,7 +182,7 @@ which d3d9 was loaded (system for stock, the app-dir client for bridge runs).
 
 | gate | requirement |
 |------|-------------|
-| payload-sha (pre/post) | actual client/server hashes == expected frozen hashes (+ manifest cross-check), before and after the run |
+| payload-sha (pre/post) | client, server and configuration match the manifest before and after the run; any supplied pins also match |
 | stock-self | both stock captures: exit 0, **52 cases**, no timeout, 0 self-failures, loaded d3d9 is the **system** one (`C:\Windows\…`, not under the run dir) |
 | stock-stability | stock-m1 vs stock-m2: exit 0, 0 mismatched, 0 missing |
 | gen4-self / gen4-loaddll | exit 0, 52 cases, 0 self-failures; `LOADEDDLL` == the app-dir `gen4-bin\d3d9.dll` |
@@ -199,15 +193,6 @@ which d3d9 was loaded (system for stock, the app-dir client for bridge runs).
 | neg-empty / neg-missing / neg-size | each structural negative input is rejected FATAL (non-zero exit) |
 | residual | no `NvRemixBridge` left after the run; any unlinkable residual is a failure |
 
-Expected results: stock self-checks all pass and are stable; the gen4 pair matches
-stock on all 52 cases; the gen3 pair **fails** exactly on the six MinIndex>0 UP cases
-(the negative control proving the suite detects the bug); the comparator catches a
-single flipped pixel and rejects the structural negative inputs.
-
-## Extracted call-site table
-
-The full BVE API call-site table produced during case design
-(`bve-api-table.md`, 238 files / 319 call sites) lives in the **private** run
-directory `runs\render-regression-20261218-110542\` and is deliberately **not**
-reproduced in this suite directory. Case comments here cite source locations only as
-provenance pointers; no recovered source is reprinted in the suite.
+Expected results: stock captures are stable and the gen4 pair matches stock on
+all 52 cases. If supplied, the gen3 pair **fails** exactly the six MinIndex>0 UP
+cases. The comparator detects a single changed pixel and rejects malformed inputs.
