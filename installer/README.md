@@ -1,6 +1,6 @@
 # BveResourceBridge インストーラ
 
-BVE ResourceBridge 1.0.0-beta の Windows インストーラ（Inno Setup 6）に関する
+BVE ResourceBridge 1.0.1-beta の Windows インストーラ（Inno Setup 6）に関する
 使い方。インストーラはブリッジ製品（x86 クライアント `BveResourceBridge.x86.dll`
 + x64 サーバー `.trex\NvRemixBridge.exe` + 設定 `.trex\bridge.conf` + 拡張
 `BveResourceBridge.Extension.dll`）を配布するためのパッケージング手段である。
@@ -55,8 +55,8 @@ BVE ResourceBridge 1.0.0-beta の Windows インストーラ（Inno Setup 6）�
      実行しない。スクリプトの記録（`_buildlogs\`）は EXE 出力フォルダ
      （`candidate\` / `output\`）とは別に置く。ISCC の失敗は成功としない。
 3. **成果物**
-   - Prod: `<OutputRoot>\installer-tree\candidate\BVE-ResourceBridge-1.0.0-beta-Setup.exe`
-   - TestBuild: `<OutputRoot>\installer-tree\output\BVE-ResourceBridge-1.0.0-beta-Setup-Test.exe`
+   - Prod: `<OutputRoot>\installer-tree\candidate\BVE-ResourceBridge-1.0.1-beta-Setup.exe`
+   - TestBuild: `<OutputRoot>\installer-tree\output\BVE-ResourceBridge-1.0.1-beta-Setup-Test.exe`
 
 ## DPI テストビルド（テスト専用）
 

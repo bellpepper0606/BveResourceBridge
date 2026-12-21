@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-// BVE ResourceBridge - BveEX extension assembly identity (1.0.0-beta integration package).
+// BVE ResourceBridge - BveEX extension assembly identity (1.0.1-beta integration package).
 // Policy: no MIT text, no debug symbols, no local/absolute build paths.
 // "(c)" is written as a 00A9 escape so this source stays pure ASCII and csc.exe
 // (ANSI codepage default without a BOM) encodes the copyright sign correctly.
@@ -11,6 +11,6 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyCompany("bellpepper0606")]
 [assembly: AssemblyCopyright("\u00A9 2026 bellpepper0606")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0-beta")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1-beta")]

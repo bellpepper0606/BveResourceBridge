@@ -133,8 +133,22 @@ static void SetWindowMode(HWND hwnd, const bool windowed, const LONG width, cons
 extern void cleanLssGarbage();
 
 static uint32_t CalculateNumMipLevels(uint32_t width, uint32_t height = 1, uint32_t depth = 1) {
-  const uint32_t maxDimension = std::max(depth, std::max(width, height));
-  return static_cast<uint32_t>(std::ceil(std::log2(maxDimension))) + 1;
+  // Fix (mips): D3D9 resolves Levels == 0 to the full mip chain
+  // floor(log2(maxDimension)) + 1, halving every dimension down to 1. The
+  // previous ceil(log2(...)) + 1 over-counted non-power-of-two sizes
+  // (320x240 resolved to 10 while the real runtime builds 9 and rejects the
+  // extra level with D3DERR_INVALIDCALL). Integer-only halving loop: exact
+  // for powers of two (no float rounding edge), overflow-free for any uint32
+  // input, and a zero dimension yields 1 level - the same value the old
+  // expression produced in practice (zero dimensions are rejected by the
+  // texture creation calls themselves anyway).
+  uint32_t maxDimension = std::max(depth, std::max(width, height));
+  uint32_t levels = 1;
+  while (maxDimension > 1) {
+    maxDimension >>= 1;
+    ++levels;
+  }
+  return levels;
 }
 
 #endif // D3D9_UTIL_H_

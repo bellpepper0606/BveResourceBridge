@@ -1,7 +1,52 @@
 # Changelog
 
 All notable changes to the BVE ResourceBridge source repository are documented
-in this file. The product version is 1.0.0-beta.
+in this file. The product version is 1.0.1-beta.
+
+## 1.0.1-beta (verification candidate)
+
+Verification candidate built from the public sources with two client-side
+fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
+`remix-main+19a5cf77` for both native targets (compatibility identifier; see
+`docs/version-identity.md`); product identity remains PairId + SHA-256.
+
+### Added
+
+- `tests/d3d9-compat/` — new self-contained D3D9 compatibility regression
+  suite (16 cases) judging texture level-count, render-target and
+  viewport/scissor state behavior against measured stock D3D9 baselines.
+
+### Fixed
+
+- `src/Bridge/src/client/d3d9_util.h` `CalculateNumMipLevels`: replaced the
+  float `ceil(log2(maxDimension)) + 1` expression with an integer-only
+  halving loop matching the D3D9 runtime's full mip-chain resolution
+  `floor(log2(maxDimension)) + 1`. The old expression over-counted
+  non-power-of-two sizes (e.g. 320x240 resolved to 10 levels while the real
+  runtime builds 9 and rejects the extra level with `D3DERR_INVALIDCALL`).
+- `src/Bridge/src/client/d3d9_device.cpp` `SetRenderTarget`: the client state
+  model now tracks the viewport and scissor rect of the bound render target
+  (full dimensions of the newly bound surface, or of the backbuffer for a
+  NULL bind), matching the stock d3d9 reset semantics measured on the real
+  runtime. Local state only — no extra `SetViewport`/`SetScissorRect`
+  commands are forwarded to the server. Gated by the new
+  `kSetRenderTargetAlwaysResetsViewport` constant (default `false`: update
+  when the bound chain root, slot 0, changes).
+
+### Verification
+
+- Isolated public-source build (`scripts\build-all.ps1` with the pinned
+  `BveEx.PluginHost.dll` 2.0.50204.1 reference) plus version identity
+  verification (`scripts\verify-version.ps1`: pinned identifier present in
+  both PEs, repository HEAD hash not embedded).
+- Local test battery: shared-header unit regression (98 checks),
+  transfer-size boundary probe, draw-rendering regression suite (52 cases,
+  stock-vs-bridge pixel comparison), BVE6 non-interference suite (127
+  checks). Real-BVE / real-GPU validation is deliberately excluded and is
+  performed separately by the user.
+- New `tests/d3d9-compat` suite (16 cases, judged against measured stock D3D9
+  behavior): the old 1.0.0-beta pair diverges in 6 cases (3 non-power-of-two
+  automatic level counts, 3 viewport/scissor), 1.0.1-beta matches 16/16.
 
 ## 1.0.0-beta (public source)
 

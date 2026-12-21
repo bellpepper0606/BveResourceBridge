@@ -1,7 +1,7 @@
-﻿BVE ResourceBridge 1.0.0-beta — 同梱第三者ライセンス・通知 索引
+BVE ResourceBridge 1.0.1-beta — 同梱第三者ライセンス・通知 索引
 ================================================================
 
-本索引は、本ソフトウェア（BVE ResourceBridge 1.0.0-beta、作者: bellpepper0606）
+本索引は、本ソフトウェア（BVE ResourceBridge 1.0.1-beta、作者: bellpepper0606）
 に同梱する第三者ライセンス原文と、出所・権利表示の一覧である。原文は同一
 ディレクトリ内に置いている（フラット構成・ASCIIファイル名）。
 

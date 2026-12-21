@@ -84,6 +84,36 @@ pwsh -File run-render-regression.ps1 -Gen4PayloadDir "..\..\..\build-output\pack
 `scripts/verify-version.ps1`（生成 version.h + 両 PE + 負チェック）。
 CI のビルドジョブで実行する。
 
+## 6. D3D9 互換回帰（16 ケース）
+
+`tests/d3d9-compat/d3d9_compat.cpp` は新規の自己完結型互換回帰スイート。1 つの
+x86 試験プログラムから実際の `IDirect3D9`/`IDirect3DDevice9` API を直接駆動し、
+D3D9 置換実装が再現すべきリソース管理セマンティクス（テクスチャ自動段数と
+レベル別寸法、レンダーターゲット保持、カメラ監視スタイルの RT+DSS 入れ替え
+フロー、RT 切替後のビューポート/シザー状態、クリア/トランスフォーム往復）を
+検証する。BVE ではなく BVE/プラグインコードはロードせず、第 3 節の 52 ケース
+自動描画回帰とは独立している。
+
+```cmd
+cd tests\d3d9-compat
+build-d3d9-compat.cmd <builddir>   :: x86 MSVC ビルド（出力は指定 builddir の下のみ）
+.\run-d3d9-compat.ps1 -Stock       :: 標準 d3d9.dll 基準
+.\run-d3d9-compat.ps1 -ClientDll <d3d9.dll> -ServerExe <NvRemixBridge.exe> -ExpectClientSha <sha256> -ExpectServerSha <sha256>
+```
+
+16 ケースすべては**標準 D3D9 の実測基準**で判定する（自動段数は
+`floor(log2(max(w,h))) + 1`、RT 切替でビューポートは新ターゲット全幅へ、
+復帰時はフルバックバッファ等）。実測値は常に出力され、乖離はケース単位で
+報告され黙認されない。各実行は新しい `d3d9-compat-run-<timestamp>`
+ディレクトリに書き出す。
+
+実測結果: 旧 1.0.0-beta ペアは 6 ケースが FAIL（tex-np-320x240 /
+tex-np-240x320 / tex-pre-p2-511（511x511）の生成が 0x8876086C、same-rt /
+vp-custom の viewport/scissor 未追従、cam-flow は生成段で停止）。新
+1.0.1-beta ペアは 16/16 PASS・標準との差分 0。
+
+ケース表・判定規則・範囲外は `tests/d3d9-compat/README.md` を参照。
+
 ## 試験に含めないもの
 
 - 配布候補のバイナリ、試験出力、実機ログは同梱しない。

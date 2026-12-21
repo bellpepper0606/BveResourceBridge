@@ -166,13 +166,13 @@ $dist = Read-Manifest (Join-Path $PackageDir 'package.txt') $distKeys
 $rt   = Read-Manifest (Join-Path $PackageDir 'payload\package.txt') $rtKeys
 
 # Target version + canonical PairId. The TOP-LEVEL manifest carries the plain
-# distribution Version ('1.0.0') AND a separate PairLabel ('beta'); the RUNTIME
-# manifest carries the COMBINED version '<Version>-<PairLabel>' ('1.0.0-beta').
+# distribution Version ('1.0.1') AND a separate PairLabel ('beta'); the RUNTIME
+# manifest carries the COMBINED version '<Version>-<PairLabel>' ('1.0.1-beta').
 # Each is checked independently against its own contract (the dist Version and
 # the runtime version are NOT the same string).
-$distVersionExpect     = '1.0.0'
+$distVersionExpect     = '1.0.1'
 $distPairLabelExpect   = 'beta'
-$rtVersionExpect       = '1.0.0-beta'
+$rtVersionExpect       = '1.0.1-beta'
 if ($dist['Version'] -ne $distVersionExpect)     { Fail "dist manifest Version='$($dist['Version'])' (expected '$distVersionExpect')" }
 if ($dist['PairLabel'] -ne $distPairLabelExpect) { Fail "dist manifest PairLabel='$($dist['PairLabel'])' (expected '$distPairLabelExpect')" }
 if ($rt['Version'] -ne $rtVersionExpect)         { Fail "runtime manifest Version='$($rt['Version'])' (expected '$rtVersionExpect')" }

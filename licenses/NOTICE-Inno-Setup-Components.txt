@@ -1,9 +1,9 @@
-﻿NOTICE — Components of the distributed installer /
+NOTICE — Components of the distributed installer /
          配布インストーラの構成要素に関する表示
 ================================================================
 
 [日本語]
-本ソフトウェア（BVE ResourceBridge 1.0.0-beta）の配布インストーラには、
+本ソフトウェア（BVE ResourceBridge 1.0.1-beta）の配布インストーラには、
 以下の第三者コンポーネントが組み込まれます。
 
 1. Inno Setup 6.7.4 エンジンおよびアンインストーラ
@@ -37,7 +37,7 @@
    入手先: https://www.remobjects.com/ps
 
 [English]
-The distributed installer of this software (BVE ResourceBridge 1.0.0-beta)
+The distributed installer of this software (BVE ResourceBridge 1.0.1-beta)
 incorporates the following third-party components:
 
 1. Inno Setup 6.7.4 engine and uninstaller (Jordan Russell / Martijn Laan).

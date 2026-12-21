@@ -3,7 +3,7 @@ NOTICE — Modified version of NVIDIA RTX Remix Bridge /
 ================================================================
 
 [日本語]
-本ソフトウェア（BVE ResourceBridge 1.0.0-beta、作者: bellpepper0606）に
+本ソフトウェア（BVE ResourceBridge 1.0.1-beta、作者: bellpepper0606）に
 付属するブリッジクライアント (BveResourceBridge.x86.dll) およびブリッジ
 サーバー (.trex/NvRemixBridge.exe) は、NVIDIA RTX Remix Bridge
 (https://github.com/NVIDIAGameWorks/bridge-remix、ベースコミット
@@ -44,7 +44,7 @@ NVIDIA 公式製品であることを意味しません。これを残すのは�
 [English]
 The bridge client (BveResourceBridge.x86.dll) and bridge server
 (.trex/NvRemixBridge.exe) distributed with this software (BVE ResourceBridge
-1.0.0-beta, author: bellpepper0606) are MODIFIED VERSIONS of NVIDIA RTX
+1.0.1-beta, author: bellpepper0606) are MODIFIED VERSIONS of NVIDIA RTX
 Remix Bridge (https://github.com/NVIDIAGameWorks/bridge-remix, base commit
 7dbbd371cb0bb92276f59536ef5f12b489b73550, MIT License, Copyright 2022-2023
 NVIDIA CORPORATION & AFFILIATES), modified by the BveResourceBridge project.

@@ -1065,6 +1065,17 @@ HRESULT Direct3DDevice9Ex_LSS<EnableSync>::CreateOffscreenPlainSurface(UINT Widt
   WAIT_FOR_OPTIONAL_CREATE_FUNCTION_SERVER_RESPONSE("CreateOffscreenPlainSurface()", D3DERR_INVALIDCALL, currentUID);
 }
 
+// Fix (viewport/scissor) policy toggle for SetRenderTarget below: stock d3d9
+// resets the viewport and scissor rect to the new render target's full
+// dimensions on every successful SetRenderTarget; whether it also resets when
+// the *same* surface is re-specified is not measurable (the observed values
+// stay full-size either way). false (current default) = update the local
+// viewport/scissor only when the bound chain root (slot 0) changes; true =
+// update on every call. Flip after test results. Local state only either way
+// - the server runs the real runtime and resets its own viewport/scissor, so
+// no extra SetViewport/SetScissorRect command is ever forwarded.
+static constexpr bool kSetRenderTargetAlwaysResetsViewport = false;
+
 template<bool EnableSync>
 HRESULT Direct3DDevice9Ex_LSS<EnableSync>::SetRenderTarget(DWORD RenderTargetIndex, IDirect3DSurface9* pRenderTarget) {
   ZoneScoped;
@@ -1075,11 +1086,62 @@ HRESULT Direct3DDevice9Ex_LSS<EnableSync>::SetRenderTarget(DWORD RenderTargetInd
     UID id = 0;
     {
       BRIDGE_DEVICE_LOCKGUARD();
+      // Fix (viewport): stock d3d9 resets the viewport to the full dimensions
+      // of the new render target when the render target is set (measured:
+      // stock GetViewport returns the new 320x240 RT size right after the
+      // switch while the client kept reporting the stale 640x480 backbuffer
+      // viewport). Update the local state model only - the server-side real
+      // runtime resets its own viewport - and read the surface size from the
+      // locally cached desc (getDesc()): no server round-trip and no lock
+      // re-entry. Chain-root basis (slot 0): MRT slots 1-3 share the chain
+      // size and are unused by BVE; a call can only change slot 0 by binding
+      // index 0 itself, so the surface being bound is the new root whenever
+      // the root changes. NULL binds the backbuffer (slot 0 holds the
+      // implicit backbuffer surface after Reset, whose desc carries the same
+      // dimensions). Like the renderTargets update above this is unconditional
+      // in the call: by default the client does not wait for the server
+      // response here, so success is unknown client-side, and a failed bind
+      // is rejected by the server before any rendering happens.
+      D3DRefCounted* const pPrevRoot = *m_state.renderTargets[0];
       if (pLssRenderTarget) {
         m_state.renderTargets[RenderTargetIndex] = MakeD3DAutoPtr(pLssRenderTarget);
         id = pLssRenderTarget->getId();
       } else {
         m_state.renderTargets[RenderTargetIndex].reset(nullptr);
+      }
+      if (kSetRenderTargetAlwaysResetsViewport || *m_state.renderTargets[0] != pPrevRoot) {
+        D3DVIEWPORT9 newViewport = {};
+        newViewport.MinZ = 0.0f;
+        newViewport.MaxZ = 1.0f;
+        if (pLssRenderTarget) {
+          // Bound surface (also mip/level sub-resources: their cached desc
+          // carries the level dimensions).
+          const D3DSURFACE_DESC rtDesc = pLssRenderTarget->getDesc();
+          newViewport.Width = rtDesc.Width;
+          newViewport.Height = rtDesc.Height;
+        } else {
+          // NULL render target: the full backbuffer.
+          newViewport.Width = m_presParams.BackBufferWidth;
+          newViewport.Height = m_presParams.BackBufferHeight;
+        }
+        // Fix (scissor): stock d3d9 resets the scissor rect to the full
+        // dimensions of the new render target together with the viewport
+        // (measured: (0,0,320,240) right after the switch, (0,0,640,480)
+        // after restore, and an arbitrary SetViewport does not change it).
+        // Same guard, same local-state-only rule and same width/height as
+        // the viewport above.
+        RECT newScissor = {};
+        newScissor.right = newViewport.Width;
+        newScissor.bottom = newViewport.Height;
+        if (m_stateRecording) {
+          m_stateRecording->m_captureState.viewport = newViewport;
+          m_stateRecording->m_dirtyFlags.viewport = true;
+          m_stateRecording->m_captureState.scissorRect = newScissor;
+          m_stateRecording->m_dirtyFlags.scissorRect = true;
+        } else {
+          m_state.viewport = newViewport;
+          m_state.scissorRect = newScissor;
+        }
       }
     }
 

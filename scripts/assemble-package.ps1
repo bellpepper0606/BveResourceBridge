@@ -1,4 +1,4 @@
-﻿# assemble-package.ps1 - assemble a BveResourceBridge product package.
+# assemble-package.ps1 - assemble a BveResourceBridge product package.
 #
 # Produces the two-tier package.txt contract (top-level dist manifest +
 # payload runtime manifest), issues a NEW fixed PairId (fresh GUID, checked
@@ -17,7 +17,7 @@
 #   .\assemble-package.ps1 -ClientDll <d3d9.dll built as BveResourceBridge.x86.dll>
 #       -ServerExe <NvRemixBridge.exe> -ExtensionDll <BveResourceBridge.Extension.dll>
 #       [-ConfFile <scripts\package-templates\bridge.conf>] [-PkgDir <output dir>]
-#       [-Version 1.0.0] [-PairLabel beta] [-PairId <guid>] [-Notes @('...')]
+#       [-Version 1.0.1] [-PairLabel beta] [-PairId <guid>] [-Notes @('...')]
 #       [-UniquenessScanRoot <dir>]
 param(
     [Parameter(Mandatory = $true)][string]$ClientDll,
@@ -25,7 +25,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ExtensionDll,
     [string]$ConfFile = "",
     [string]$PkgDir = '',
-    [string]$Version      = "1.0.0",
+    [string]$Version      = "1.0.1",
     [string]$PairLabel    = "beta",
     [string]$ClientSource = "built-from-source (see docs/build.md)",
     [string]$ServerSource = "built-from-source (see docs/build.md)",
@@ -157,7 +157,7 @@ $dist = @(
     "  intentionally ships no template file. Logs: %LOCALAPPDATA%\BveResourceBridge\logs\.",
     "",
     "IDENTITY: product=BVE ResourceBridge, author=bellpepper0606, (c) 2026 bellpepper0606,",
-    "  version 1.0.0.0 / 1.0.0-beta. The native client/server keep their upstream binary metadata",
+    "  version 1.0.1.0 / 1.0.1-beta. The native client/server keep their upstream binary metadata",
     "  (unofficial modified upstream derivative; see release notes). Identify the pair by SHA-256.",
     $(if ($notesBlock.Count) { $notesBlock } else { @() })
 )

@@ -4,7 +4,7 @@ BVE ResourceBridge は BVE Trainsim 5.8 用の BveEX 拡張機能です。風景
 64 ビットの別プロセスに任せ、BVE 本体が使えるアドレス空間に余裕を持たせます。
 車両や保安装置のプラグインはこれまでどおり BVE 本体で動作します。
 
-作者: bellpepper0606 ／ バージョン: 1.0.0-beta ／ 自作部分: MIT License（[LICENSE](LICENSE)）
+作者: bellpepper0606 ／ バージョン: 1.0.1-beta ／ 自作部分: MIT License（[LICENSE](LICENSE)）
 
 - [配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/) ・ [GitHub Releases](https://github.com/bellpepper0606/BveResourceBridge/releases)
 - 通常の利用にソースコードのビルドは不要です。配布状況や導入手順は配布ページで確認してください。
