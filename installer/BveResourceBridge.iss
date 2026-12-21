@@ -795,6 +795,8 @@ begin
       else
         LogReportMsgs('bridge-commit.txt');
     end;
+    if not SilentMode then
+      MsgBox('インストールが完了しました。', mbInformation, MB_OK);
   end;
 end;
 
