@@ -58,13 +58,14 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
 - On-device checks (performed separately by the user on BVE Trainsim 5.8,
   not part of this repository's test battery): first, with the installed
   1.0.0-beta extension kept in place and only the 1.0.1-beta candidate
-  payload swapped in, normal operation was reported on a Mita Line
-  6500-series train and `status=Loaded` was confirmed with the candidate
-  client/server SHA-256 and PairId. Afterwards, an overwrite upgrade from
-  1.0.0-beta to 1.0.1-beta with the product Setup (the build without the
-  completion dialog) completed with settings carried over, the installed
-  extension at version 1.0.1.0, `status=Loaded` from the regular install
-  location, and a clean BVE/bridge exit (no `D3DERR_INVALIDCALL`).
+  payload swapped in, normal operation was reported with a vehicle
+  extension that draws to multiple render targets, and `status=Loaded`
+  was confirmed with the candidate client/server SHA-256 and PairId.
+  Afterwards, an overwrite upgrade from 1.0.0-beta to 1.0.1-beta with the
+  product Setup (the build without the completion dialog) completed with
+  settings carried over, the installed extension at version 1.0.1.0,
+  `status=Loaded` from the regular install location, and a clean
+  BVE/bridge exit (no `D3DERR_INVALIDCALL`).
 - After adding the completion dialog, the final Setup was rebuilt from the
   same sources: the 18 bundled distribution inputs are byte-identical to
   the verified build (only `BveResourceBridge.iss` differs) and the dialog
