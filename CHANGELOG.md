@@ -13,8 +13,9 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
 ### Added
 
 - `tests/d3d9-compat/` — new self-contained D3D9 compatibility regression
-  suite (16 cases) judging texture level-count, render-target and
-  viewport/scissor state behavior against measured stock D3D9 baselines.
+  suite (16 cases) judging texture level-count, render-target and viewport
+  state behavior against measured stock D3D9 baselines (scissor reads are
+  recorded only, not judged).
 
 ### Fixed
 
@@ -26,12 +27,12 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
   runtime builds 9 and rejects the extra level with `D3DERR_INVALIDCALL`).
 - `src/Bridge/src/client/d3d9_device.cpp` `SetRenderTarget`: the client state
   model now tracks the viewport and scissor rect of the bound render target
-  (full dimensions of the newly bound surface, or of the backbuffer for a
-  NULL bind), matching the stock d3d9 reset semantics measured on the real
-  runtime. Local state only — no extra `SetViewport`/`SetScissorRect`
-  commands are forwarded to the server. Gated by the new
-  `kSetRenderTargetAlwaysResetsViewport` constant (default `false`: update
-  when the bound chain root, slot 0, changes).
+  (full dimensions of the newly bound surface), matching the stock behavior
+  measured on the real runtime: the viewport follows the new target on a
+  switch and returns to the full back buffer on restore. Local state only —
+  no extra `SetViewport`/`SetScissorRect` commands are forwarded to the
+  server. Gated by the new `kSetRenderTargetAlwaysResetsViewport` constant
+  (default `false`: update when the bound chain root, slot 0, changes).
 
 ### Verification
 
@@ -42,11 +43,23 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
 - Local test battery: shared-header unit regression (98 checks),
   transfer-size boundary probe, draw-rendering regression suite (52 cases,
   stock-vs-bridge pixel comparison), BVE6 non-interference suite (127
-  checks). Real-BVE / real-GPU validation is deliberately excluded and is
-  performed separately by the user.
+  checks). The D3D9 comparisons ran locally on a real device; the BVE6
+  checks used a simulated host.
 - New `tests/d3d9-compat` suite (16 cases, judged against measured stock D3D9
-  behavior): the old 1.0.0-beta pair diverges in 6 cases (3 non-power-of-two
-  automatic level counts, 3 viewport/scissor), 1.0.1-beta matches 16/16.
+  behavior): the old 1.0.0-beta pair diverges in 6 cases — 4 automatic
+  level-count generation failures (320x240 / 240x320 / 511x511 rejected with
+  `D3DERR_INVALIDCALL`, plus the camera-monitor flow that stops at the same
+  level-count generation) and 2 viewport-follow failures on render-target
+  switches (the `same-rt` and `vp-custom` cases). 1.0.1-beta matches
+  16/16.
+- On-device check of the candidate pair (performed separately by the user,
+  not part of this repository's test battery): BVE Trainsim 5.8 with the
+  installed 1.0.0-beta extension kept in place and only the 1.0.1-beta
+  candidate payload swapped in; normal operation was reported on a Mita Line
+  6500-series train and `status=Loaded` was confirmed in the extension log
+  with the candidate client/server SHA-256 and PairId. This is not an
+  on-device validation of the candidate installer or of a newly built
+  extension; the product installer has not been run.
 
 ## 1.0.0-beta (public source)
 

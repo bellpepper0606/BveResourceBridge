@@ -2,7 +2,8 @@
 
 実装済み・収録済みの試験一覧と実行手順。境界試験と描画回帰はそれぞれ実 D3D9 /
 実 GPU を要するため CI と分離しており、参照機でローカル実行済み（境界 8・描画
-S14 含む 52）。実 BVE 本体の起動確認は行っていない。ここで記載する手順は
+S14 含む 52）。これらの自動試験では実 BVE 本体を起動していない。候補ペアの
+実機確認は別途ユーザーの実機で実施済み（第 6 節末尾参照）。ここで記載する手順は
 各試験の実行方法を示す。
 
 ## 1. 単体回帰（共有ヘッダ・98 チェック）— CI 実行可
@@ -90,32 +91,46 @@ CI のビルドジョブで実行する。
 x86 試験プログラムから実際の `IDirect3D9`/`IDirect3DDevice9` API を直接駆動し、
 D3D9 置換実装が再現すべきリソース管理セマンティクス（テクスチャ自動段数と
 レベル別寸法、レンダーターゲット保持、カメラ監視スタイルの RT+DSS 入れ替え
-フロー、RT 切替後のビューポート/シザー状態、クリア/トランスフォーム往復）を
+フロー、RT 切替後のビューポート状態（シザーは記録のみ）、クリア/トランスフォーム往復）を
 検証する。BVE ではなく BVE/プラグインコードはロードせず、第 3 節の 52 ケース
 自動描画回帰とは独立している。
 
-```cmd
+```powershell
 cd tests\d3d9-compat
-build-d3d9-compat.cmd <builddir>   :: x86 MSVC ビルド（出力は指定 builddir の下のみ）
-.\run-d3d9-compat.ps1 -Stock       :: 標準 d3d9.dll 基準
-.\run-d3d9-compat.ps1 -ClientDll <d3d9.dll> -ServerExe <NvRemixBridge.exe> -ExpectClientSha <sha256> -ExpectServerSha <sha256>
+.\build-d3d9-compat.cmd <builddir>   # x86 MSVC ビルド（出力は指定 builddir の下のみ）
+.\run-d3d9-compat.ps1 -Exe <builddir>\bin\d3d9_compat-x86.exe -Stock   # 標準 d3d9.dll 基準
+.\run-d3d9-compat.ps1 -Exe <builddir>\bin\d3d9_compat-x86.exe `
+    -ClientDll <d3d9.dll> -ServerExe <NvRemixBridge.exe> `
+    -ExpectClientSha <sha256> -ExpectServerSha <sha256>
 ```
+
+`-Exe` は省略するとスクリプトと同一ディレクトリの exe を探索するが、ビルド出力は
+`<builddir>` 配下にあるため、上記のように明示指定するのが確実である。
 
 16 ケースすべては**標準 D3D9 の実測基準**で判定する（自動段数は
 `floor(log2(max(w,h))) + 1`、RT 切替でビューポートは新ターゲット全幅へ、
-復帰時はフルバックバッファ等）。実測値は常に出力され、乖離はケース単位で
+元の面への復帰時はフルバックバッファ等）。実測値は常に出力され、乖離はケース単位で
 報告され黙認されない。各実行は新しい `d3d9-compat-run-<timestamp>`
 ディレクトリに書き出す。
 
-実測結果: 旧 1.0.0-beta ペアは 6 ケースが FAIL（tex-np-320x240 /
-tex-np-240x320 / tex-pre-p2-511（511x511）の生成が 0x8876086C、same-rt /
-vp-custom の viewport/scissor 未追従、cam-flow は生成段で停止）。新
-1.0.1-beta ペアは 16/16 PASS・標準との差分 0。
+実測結果: 旧 1.0.0-beta ペアは 6 ケースが FAIL = 生成系 4（tex-np-320x240 /
+tex-np-240x320 / tex-pre-p2-511（511x511）の CreateTexture が 0x8876086C、
+cam-flow も同じ段のテクスチャ生成で停止）+ viewport 判定 2（same-rt /
+vp-custom: RT 切替後のビューポートが未追従）。シザーは記録のみで判定には
+含めない。新 1.0.1-beta ペアは 16/16 PASS・標準との差分 0。スイートは
+`SetRenderTarget(0, NULL)` を呼び出さず、復元は `GetRenderTarget(0)` で事前に保存した面に対して行う。
+
+実機確認（上記自動試験とは別にユーザーの実機で実施）: BVE Trainsim 5.8 で
+既存導入済みの 1.0.0-beta 拡張を据え置き、payload だけを 1.0.1-beta の候補ペアに
+差し替えた構成で、三田線 6500 形で正常動作の報告があり、拡張ログで
+`status=Loaded`（候補クライアント/サーバーの SHA-256 と PairId 完全一致）を
+確認した。これは候補インストーラーや新版拡張の実機検証ではなく、製品
+インストーラーは実行していない。
 
 ケース表・判定規則・範囲外は `tests/d3d9-compat/README.md` を参照。
 
 ## 試験に含めないもの
 
 - 配布候補のバイナリ、試験出力、実機ログは同梱しない。
-- インストーラーは隔離したダミー環境で通常の TestBuild を用いて新規導入・同版再導入・撤去を確認した。
-  本番用インストーラーは実行していない。
+- インストーラーは隔離したダミー環境で、旧版で通常の TestBuild を用いて新規導入・同版再導入・撤去を確認した。
+  この検証は 1.0.0-beta から 1.0.1-beta への更新試験ではない。1.0.1-beta の製品インストーラーは実行していない。
