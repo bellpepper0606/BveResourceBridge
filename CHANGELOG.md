@@ -3,9 +3,9 @@
 All notable changes to the BVE ResourceBridge source repository are documented
 in this file. The product version is 1.0.1-beta.
 
-## 1.0.1-beta (verification candidate)
+## 1.0.1-beta (pre-release)
 
-Verification candidate built from the public sources with two client-side
+Pre-release built from the public sources with two client-side
 fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
 `remix-main+19a5cf77` for both native targets (compatibility identifier; see
 `docs/version-identity.md`); product identity remains PairId + SHA-256.
@@ -16,6 +16,9 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
   suite (16 cases) judging texture level-count, render-target and viewport
   state behavior against measured stock D3D9 baselines (scissor reads are
   recorded only, not judged).
+- `installer/BveResourceBridge.iss`: the installer shows a completion
+  message box when a successful install finishes (`ssDone` only, guarded by
+  `if not SilentMode` so silent runs (`/SILENT`, `/VERYSILENT`) stay quiet).
 
 ### Fixed
 
@@ -52,14 +55,21 @@ fixes on the verified 1.0.0-beta lineage. `BRIDGE_VERSION` stays pinned to
   level-count generation) and 2 viewport-follow failures on render-target
   switches (the `same-rt` and `vp-custom` cases). 1.0.1-beta matches
   16/16.
-- On-device check of the candidate pair (performed separately by the user,
-  not part of this repository's test battery): BVE Trainsim 5.8 with the
-  installed 1.0.0-beta extension kept in place and only the 1.0.1-beta
-  candidate payload swapped in; normal operation was reported on a Mita Line
-  6500-series train and `status=Loaded` was confirmed in the extension log
-  with the candidate client/server SHA-256 and PairId. This is not an
-  on-device validation of the candidate installer or of a newly built
-  extension; the product installer has not been run.
+- On-device checks (performed separately by the user on BVE Trainsim 5.8,
+  not part of this repository's test battery): first, with the installed
+  1.0.0-beta extension kept in place and only the 1.0.1-beta candidate
+  payload swapped in, normal operation was reported on a Mita Line
+  6500-series train and `status=Loaded` was confirmed with the candidate
+  client/server SHA-256 and PairId. Afterwards, an overwrite upgrade from
+  1.0.0-beta to 1.0.1-beta with the product Setup (the build without the
+  completion dialog) completed with settings carried over, the installed
+  extension at version 1.0.1.0, `status=Loaded` from the regular install
+  location, and a clean BVE/bridge exit (no `D3DERR_INVALIDCALL`).
+- After adding the completion dialog, the final Setup was rebuilt from the
+  same sources: the 18 bundled distribution inputs are byte-identical to
+  the verified build (only `BveResourceBridge.iss` differs) and the dialog
+  is suppressed in silent mode by the `if not SilentMode` guard. The final
+  (dialog) Setup itself has NOT been executed.
 
 ## 1.0.0-beta (public source)
 
