@@ -1,0 +1,81 @@
+NOTICE — Modified version of NVIDIA RTX Remix Bridge /
+         NVIDIA RTX Remix Bridge 改変版に関する表示
+================================================================
+
+[日本語]
+本ソフトウェア（BVE ResourceBridge 1.0.0-beta、作者: bellpepper0606）に
+付属するブリッジクライアント (BveResourceBridge.x86.dll) およびブリッジ
+サーバー (.trex/NvRemixBridge.exe) は、NVIDIA RTX Remix Bridge
+(https://github.com/NVIDIAGameWorks/bridge-remix、ベースコミット
+7dbbd371cb0bb92276f59536ef5f12b489b73550、MIT License、Copyright 2022-2023
+NVIDIA CORPORATION & AFFILIATES) の【改変版】であり、BveResourceBridge
+プロジェクトによって改変しています。
+
+上流ソースファイル内の実際の著作権表示（ソースコード検査で得られた
+権利者名・年の重複排除一覧）:
+
+    Copyright (c) 2022-2023, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2022-2024, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2023, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2023-2024, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2024, NVIDIA CORPORATION. All rights reserved.
+
+（上流 LICENSE-MIT の著作権表示は Copyright 2022-2023 NVIDIA CORPORATION
+& AFFILIATES。）
+
+改変の内容（D3D9 プロキシの挙動修正）: クエリ処理の NULL 参照修正と
+HRESULT 伝播、リセット時のビューポート／シザース復元、DrawIndexedPrimitiveUP
+の MinIndex 転送サイズ修正、その他 D3D9 エラー／デバイスロスト意味論の
+修正。上流リポジトリは deprecated しており、コードは dxvk-remix リポジトリの
+bridge フォルダへ移動済みである旨が上流 README に記載されています。
+
+本ソフトウェアは NVIDIA によって公式に配布・推奨・提携されたものではありません。
+NVIDIA の名称／商標は、コードの出所表示（attribution）目的でのみ使用します。
+また、ファイルのプロパティの CompanyName=NVIDIA 等は上流由来の情報であり、
+NVIDIA 公式製品であることを意味しません。これを残すのは本プロジェクトの
+実装上の判断です。
+
+上記の NVIDIA 著作権表示および MIT 許諾表示は NVIDIA 由来の部分にのみ
+適用され、自作部分（BveEX 拡張・PowerShell ツール・設定ファイル・
+インストーラースクリプト）にはおよびません。自作部分には MIT License が
+適用されます（Copyright (c) 2026 bellpepper0606・BUNDLE-LICENSES.txt [2]
+および LICENSE-MIT.txt 参照）。
+
+[English]
+The bridge client (BveResourceBridge.x86.dll) and bridge server
+(.trex/NvRemixBridge.exe) distributed with this software (BVE ResourceBridge
+1.0.0-beta, author: bellpepper0606) are MODIFIED VERSIONS of NVIDIA RTX
+Remix Bridge (https://github.com/NVIDIAGameWorks/bridge-remix, base commit
+7dbbd371cb0bb92276f59536ef5f12b489b73550, MIT License, Copyright 2022-2023
+NVIDIA CORPORATION & AFFILIATES), modified by the BveResourceBridge project.
+
+Actual copyright notices found in upstream source files (deduplicated
+rights-holder/year list from source inspection):
+
+    Copyright (c) 2022-2023, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2022-2024, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2023, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2023-2024, NVIDIA CORPORATION. All rights reserved.
+    Copyright (c) 2024, NVIDIA CORPORATION. All rights reserved.
+
+(The upstream LICENSE-MIT copyright notice reads "Copyright 2022-2023 NVIDIA
+CORPORATION & AFFILIATES".)
+
+The modifications (D3D9 proxy behavior fixes) include a query NULL-dereference
+fix with real HRESULT propagation, viewport/scissor restore on reset, a
+DrawIndexedPrimitiveUP MinIndex transfer-size fix, and other D3D9
+error/device-lost semantics fixes. The upstream repository is deprecated; its
+code has moved to the bridge folder of the dxvk-remix repository, as stated in
+the upstream README.
+
+This software is NOT officially distributed, recommended, or endorsed by
+NVIDIA. NVIDIA names/trademarks are used solely to attribute the origin of the
+code. Also, the CompanyName=NVIDIA in the file properties is upstream-derived
+information and does not mean that this is an NVIDIA official product. Retaining
+it is an implementation decision of this project.
+
+The NVIDIA copyright and MIT permission notices above apply ONLY to the
+NVIDIA-origin portions and do NOT extend to the in-house portions (BveEX
+extension, PowerShell tools, configuration files, installer scripts), which
+are licensed under the MIT License (Copyright (c) 2026 bellpepper0606; see
+BUNDLE-LICENSES.txt section [2] and LICENSE-MIT.txt).

@@ -1,0 +1,130 @@
+﻿BVE ResourceBridge 1.0.0-beta — 同梱第三者ライセンス・通知 索引
+================================================================
+
+本索引は、本ソフトウェア（BVE ResourceBridge 1.0.0-beta、作者: bellpepper0606）
+に同梱する第三者ライセンス原文と、出所・権利表示の一覧である。原文は同一
+ディレクトリ内に置いている（フラット構成・ASCIIファイル名）。
+
+本ソフトウェアは BVE Trainsim・BveEX・その他の第三者拡張のいかなる部分も
+同梱しない。それらは各提供元の商品であり、ユーザーが公式ソースから別途
+インストールする。
+
+ブリッジクライアント／サーバーのコンポーネントは、上流の NVIDIA RTX Remix
+Bridge（https://github.com/NVIDIAGameWorks/bridge-remix、ベースコミット
+7dbbd371cb0bb92276f59536ef5f12b489b73550）の改変版である。改変と表示の
+詳細は NOTICE-Modifications-Attribution.txt を参照。
+
+[1] 第三者ライセンス（同梱・原文は別ファイル）
+
+1) NVIDIA RTX Remix Bridge（bridge-remix）— クライアント／サーバーのコア
+   ライセンス : MIT License（原文同梱）
+   著作権     : Copyright 2022-2023 NVIDIA CORPORATION & AFFILIATES
+   原文       : LICENSE-NVIDIA-bridge-remix-MIT.txt
+   由来       : https://github.com/NVIDIAGameWorks/bridge-remix
+   原文の条件 : ソースまたはバイナリの全部／実質的部分を複製・再配布する場合、
+                上記著作権表示と本許諾表示を全部の複製／実質的部分に含める
+                こと。
+
+2) Microsoft Detours 4.0.1 — クライアントバイナリへ静的組込
+   ライセンス : MIT License（原文同梱）
+   著作権     : Copyright (c) Microsoft Corporation. All rights reserved.
+   原文       : LICENSE-Microsoft-Detours-MIT.txt
+   由来       : https://github.com/microsoft/Detours
+   原文の条件 : 上記 MIT と同一（全部の複製／実質的部分に著作権表示＋許諾
+                表示を含むこと）。
+
+3) 上流同梱のその他コンポーネント（Tracy / DXVK 由来 config / Boost 由来
+   hash_combine）
+   原文       : LICENSE-Upstream-ThirdPartyLicenses.txt（上流 bridge-remix
+                の ThirdPartyLicenses.txt）
+   概要       : Tracy Profiler（BSD 3-clause）、DXVK 由来 config（zlib/
+                libpng license）、Boost hash_combine 改変（BSL-1.0）の原文。
+                各原文の条件は同ファイル内を参照。
+    - LZ4（参考通知）: 上流の Tracy ソースに含まれる LZ4 と LZ4 HC（Yann Collet、BSD 2-Clause）のライセンスを LICENSE-LZ4.txt に収録しています。この通知は、配布バイナリで LZ4 を使用していることを意味しません。
+
+
+[2] 自作部分 — MIT License
+
+   対象: BveResourceBridge.Extension.dll（自作部分）、NVIDIA RTX Remix
+   Bridge への自作改変分、bridgeops.ps1・BveBridgeCore.ps1（PowerShell
+   ツール）、インストーラースクリプト、独自設定（package.txt・bridge.conf）
+   とドキュメント。
+   著作権: Copyright (c) 2026 bellpepper0606
+   ライセンス: MIT License（原文同梱: LICENSE-MIT.txt）
+   1.0.0-beta から、作者が権利を保有し許諾できる自作部分に限り、MIT
+   License を適用します。
+   MIT License の条件内であれば、商用利用・改変・再配布・販売を認めます。
+   作者への事前連絡・個別の許諾申請・報告・料金は不要です。商用窓口は
+   ありません。
+   この許諾は第三者由来のコードには適用されません。第三者部分（NVIDIA・
+   Microsoft・Inno・LZMA・STL 等）にはそれぞれの原ライセンスが適用されます
+    （NVIDIA Bridge と Microsoft Detours にはそれぞれの MIT License が適用されます）。
+   [1] の著作権表示・許諾表示は第三者部分にのみ適用されます。
+   ソース公開: 当面はバイナリを無償で配布し、開発用資産等を整理した後に
+   ソースコードを公開する予定です。公開時期は未定ですが、MIT License は
+   ソース公開に先立って適用されます。
+
+[3] ビルドツールと配布インストーラ
+
+   - Inno Setup 6.7.4（Jordan Russell / Martijn Laan）: 配布インストーラの
+     ビルドに使用し、インストーラバイナリにはエンジンとアンインストーラが
+     組み込まれる。
+     原文     : LICENSE-Inno-Setup.txt（公式 issrc の license.txt）
+     由来     : https://jrsoftware.org/ / https://github.com/jrsoftware/issrc
+     原文の条件: ソースコードの再配布では、既存の著作権表示と条件一覧を
+                 変更せず保持すること。バイナリ複製は著作権表示とウェブサイト
+                 の所在を保持すること。出所の誤表示禁止。改変版は改変である
+                 ことを明示。任意の目的（商用利用を含む）での使用を許可。
+   - lzma2 展開コード: インストーラは Compression=lzma2 設定。該当展開コード
+     は Inno Setup の Components/Lzma2＝LZMA SDK（Igor Pavlov）であり、
+     ソースヘッダに "Igor Pavlov : Public domain" と記載。7z 形式は .iss で
+     構成されていない。詳細は NOTICE-Inno-Setup-Components.txt。
+   - Japanese.isl（インストーラ言語ファイル）: 公式 Inno Setup 配布の一部
+     であり、Inno Setup License の対象。
+   - MSVC STL（C++ 標準ライブラリ）: 本ソフトウェアのビルドに使用した
+     MSVC ツールセットに付属する STL は Apache License 2.0 WITH LLVM
+     exception である（原文同梱: LICENSE-STL.txt）。LLVM exception により、
+     ソフトウェアをコンパイルした結果として生成されたオブジェクト形式の
+     埋め込み部分は、Apache-2.0 の第 4(a)・4(b)・4(d) 条の条件に従わずに
+     再配布できる。
+     由来: https://github.com/microsoft/STL（LICENSE.txt）
+   - MSVC / Windows SDK: ビルド専用であり、本ソフトウェアは Microsoft SDK／
+     VC の DLL を同梱しない。CRT と STL は静的リンクであり、配布バイナリは
+     VC ランタイム DLL を import しない。Windows システム DLL（kernel32・
+     user32・gdi32・ole32・dbghelp・version・shell32・comctl32・d3d9 等）は
+     OS が提供するコンポーネントであり、別添は不要。
+     権利注記: 本書はビルド環境の記述であり、Microsoft software にいかなる
+     権利も付与・移転しない。適用される条件は各製品の Microsoft Software
+     License Terms。
+
+[4] 外部要求（同梱しない）
+
+   - BVE Trainsim 5.8 (x86): 公式ソースからユーザーがインストール。
+    - BveEX（2.0 系・2.1 等）: 参照したBveEXおよびBveEx.PluginHostのライセンスは
+      標準で PolyForm Noncommercial License 1.0.0 です。本ソフトウェアには両者
+      を同梱しません。BveEX 公式ライセンス案内では、標準（PolyForm
+      Noncommercial）と特殊（個別の案件に応じた使用許諾）の2体系が示されて
+      います。公式案内では、プラグインの開発と無償公開は標準ライセンスで
+      対応できる可能性が高い例、販売は標準では対応が難しい可能性が高い例
+      です。個別の条件によって異なります。商用利用等は BveEX 公式のライ
+      センス案内をご確認のうえ、必要に応じて BveEX 公式窓口へお問い合わせ
+      ください。
+      公式ライセンス案内: https://bveex.okaoka-depot.com/support/license
+      PolyForm 原文: https://polyformproject.org/licenses/noncommercial/1.0.0
+   - .NET Framework 4.x: Windows／BveEX 側が提供。
+   - Windows システム DLL と d3d9.dll: OS／BVE 側が提供（クライアントは実
+     d3d9.dll を実行時にロード）。
+
+[5] 本ディレクトリのファイル一覧
+
+   BUNDLE-LICENSES.txt                     （本索引）
+   NOTICE-Modifications-Attribution.txt    （NVIDIA 由来改変・非提携表示）
+   NOTICE-Inno-Setup-Components.txt        （インストーラ構成要素の表示）
+   LICENSE-MIT.txt                         （自作部分・MIT License 原文）
+   LICENSE-LZ4.txt                         （LZ4・BSD 2-Clause 原文・参考通知）
+   LICENSE-NVIDIA-bridge-remix-MIT.txt     （MIT 原文・上流 LICENSE-MIT）
+   LICENSE-Microsoft-Detours-MIT.txt       （MIT 原文・Detours）
+   LICENSE-Upstream-ThirdPartyLicenses.txt （上流 ThirdPartyLicenses.txt）
+   LICENSE-Inno-Setup.txt                  （Inno Setup License 原文）
+   LICENSE-STL.txt                         （MSVC STL・Apache-2.0 WITH
+                                            LLVM exception 原文）

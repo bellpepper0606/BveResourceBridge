@@ -1,0 +1,69 @@
+﻿NOTICE — Components of the distributed installer /
+         配布インストーラの構成要素に関する表示
+================================================================
+
+[日本語]
+本ソフトウェア（BVE ResourceBridge 1.0.0-beta）の配布インストーラには、
+以下の第三者コンポーネントが組み込まれます。
+
+1. Inno Setup 6.7.4 エンジンおよびアンインストーラ
+   （Jordan Russell / Martijn Laan）
+   ライセンス: Inno Setup License（原文は同一ディレクトリの
+   LICENSE-Inno-Setup.txt）
+   由来: https://jrsoftware.org/ / https://github.com/jrsoftware/issrc
+   原文の条件: バイナリ複製は著作権表示とウェブサイトの所在を保持すること
+   （インストーラ自体が該当表示を含む）。出所の誤表示禁止。
+
+2. lzma2 展開コード（LZMA SDK、Igor Pavlov）
+   インストーラは Compression=lzma2 設定であり、該当展開コードは Inno Setup
+   の Components/Lzma2（LZMA SDK）である。ソースヘッダに "Igor Pavlov :
+   Public domain"（7z.h 2023-04-02、Lzma2Dec.c 2024-03-01 等）。同梱の説明
+   ファイル lzma.txt（LZMA SDK 24.07）および 7zC.txt（7z ANSI-C Decoder
+   9.35）に "LZMA SDK is written and placed in the public domain by Igor
+   Pavlov" と記載。
+
+3. 日本語言語ファイル（Japanese.isl）
+   公式 Inno Setup 6.7.4 配布（issrc）の一部であり、Inno Setup License の
+   対象。
+
+4. 7-Zip 形式について
+   インストーラ定義（.iss）は Compression=lzma2 を指定しており、7z 形式は
+   構成されていない。これは実際の .iss および Inno Setup 公式ソース
+   （Components/Lzma2 = LZMA SDK）による判定であり、インストーラバイナリの
+   文字列検査による判定ではない。
+
+5. RemObjects Pascal Script（Carlo Kok / RemObjects Software, LLC）
+   本インストーラーは Inno Setup を通じて RemObjects Pascal Script を使用しています。
+   入手先: https://www.remobjects.com/ps
+
+[English]
+The distributed installer of this software (BVE ResourceBridge 1.0.0-beta)
+incorporates the following third-party components:
+
+1. Inno Setup 6.7.4 engine and uninstaller (Jordan Russell / Martijn Laan).
+   License: Inno Setup License (original text: LICENSE-Inno-Setup.txt in the
+   same directory). Source: https://jrsoftware.org/ /
+   https://github.com/jrsoftware/issrc. Binary redistributions must retain the
+   copyright notices and web site addresses (the installer itself carries them);
+   misrepresentation of origin is prohibited.
+
+2. lzma2 decompression code (LZMA SDK, Igor Pavlov). The installer is
+   configured with Compression=lzma2; the corresponding decompression code is
+   Inno Setup's Components/Lzma2 (LZMA SDK). Source headers state "Igor
+   Pavlov : Public domain" (7z.h 2023-04-02, Lzma2Dec.c 2024-03-01, etc.);
+   the bundled description files lzma.txt (LZMA SDK 24.07) and 7zC.txt (7z
+   ANSI-C Decoder 9.35) state "LZMA SDK is written and placed in the public
+   domain by Igor Pavlov."
+
+3. Japanese language file (Japanese.isl): part of the official Inno Setup
+   6.7.4 distribution (issrc); subject to the Inno Setup License.
+
+4. Regarding the 7-Zip format: the installer definition (.iss) specifies
+   Compression=lzma2; the 7z format is not configured. This determination is
+   based on the actual .iss and the official Inno Setup source
+   (Components/Lzma2 = LZMA SDK), not on a string scan of the installer
+   binary.
+
+5. RemObjects Pascal Script (Carlo Kok / RemObjects Software, LLC)
+   This installer uses RemObjects Pascal Script through Inno Setup.
+   Available at: https://www.remobjects.com/ps

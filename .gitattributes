@@ -1,0 +1,4 @@
+# Reproducible-build contract: Git MUST NOT convert line endings on checkout.
+# The tree contains both LF and CRLF files. Preserve each file's committed
+# line endings so independent builds use the same source bytes.
+* -text

@@ -1,0 +1,32 @@
+# --- build outputs (never committed) ---
+build-output/
+_output/
+_vs/
+
+# --- Meson/Ninja scratch created inside the bridge source tree by the
+#     upstream build logic (output_dir = <source root>/_output, VS project
+#     generation writes <source root>/_vs) ---
+src/Bridge/_output/
+src/Bridge/_vs/
+
+# --- test run outputs and compiled test binaries ---
+runs/
+tests/**/boundary-run-*/
+tests/**/*.exe
+tests/**/*.obj
+tests/**/*.pdb
+tests/**/*.log
+
+# --- Python bytecode created by the vsgen helper scripts during build ---
+__pycache__/
+*.pyc
+*.pyo
+
+# --- OS / editor noise ---
+Thumbs.db
+desktop.ini
+*.user
+
+# --- installer placeholders kept out of the public tree (untracked, not
+#     distributed; the real usage doc is installer/README.md) ---
+installer/PENDING.md

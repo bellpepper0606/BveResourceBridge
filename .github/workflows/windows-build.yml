@@ -1,0 +1,84 @@
+# Windows CI for BveResourceBridge — build + static consistency checks + unit
+# regression + compile checks. Deliberately minimal and read-only with respect
+# to anything external:
+#
+#   * NO artifact upload, NO release, NO external publication or transmission.
+#     Build results stay inside the Actions job workspace only.
+#   * Build tools are PINNED to the versions verified for this product
+#     (meson 1.5.2, ninja 1.11.1); MSVC comes from the preinstalled VS 2022.
+#   * The configuration check ASSERTS the product build options and FAILS on any
+#     mismatch — it does not merely dump output.
+#   * Real-GPU / real-BVE execution is NOT part of CI: the render-regression and
+#     boundary-probe RUNS need a real D3D9 device and the bridge pair, so only
+#     their COMPILE is checked here.
+#
+# The extension compile and package assembly require a legitimately obtained
+# BveEx.PluginHost.dll reference, which is NOT distributed with this repository
+# and therefore NOT available in CI; those steps run only in local builds
+# (scripts\build-all.ps1 -PluginHostRef ... + scripts\assemble-package.ps1).
+name: windows-build
+
+# Explicit minimal permissions: this workflow only reads the repository and
+# builds/checks locally. No artifact upload, no release, no external publication.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-check:
+    # Pinned: assumes the preinstalled VS 2022 toolchain (windows-latest could
+    # move to a newer VS default image and silently change the compiler).
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned build tools (meson 1.5.2, ninja 1.11.1)
+        run: pip install meson==1.5.2 ninja==1.11.1
+
+      - name: Build native targets (x86 client + x64 server)
+        run: ./scripts/build-all.ps1 -SkipExtension -BuildRoot "${{ github.workspace }}\build-output"
+
+      - name: Verify pinned version identity (version.h + both PEs, negative check explicit)
+        run: ./scripts/verify-version.ps1 -BuildRoot "${{ github.workspace }}\build-output" -Arch both -RepoRoot "${{ github.workspace }}"
+
+      - name: Static configuration consistency check (FAILS on mismatch)
+        run: |
+          $fail = @()
+          $expect = @{ 'buildtype' = 'release'; 'werror' = $false; 'enable_tracy' = $false; 'enable_tests' = $false; 'enable_multithreaded_device' = $true }
+          foreach ($arch in @('x86','x64')) {
+            $info = Join-Path "${{ github.workspace }}\build-output\build-$arch" 'meson-info\intro-buildoptions.json'
+            if (-not (Test-Path -LiteralPath $info)) { $fail += "missing meson-info: build-$arch"; continue }
+            $opts = Get-Content -LiteralPath $info -Raw | ConvertFrom-Json
+            $map = @{}; foreach ($o in $opts) { $map[$o.name] = $o.value }
+            foreach ($k in $expect.Keys) {
+              if (-not $map.ContainsKey($k)) { $fail += "$arch`: option '$k' not found"; continue }
+              if ($map[$k] -ne $expect[$k]) { $fail += "$arch`: option '$k' = '$($map[$k])' (expected '$($expect[$k])')" }
+            }
+          }
+          if ($fail.Count) {
+            Write-Host 'CONFIG CONSISTENCY: FAIL'
+            $fail | ForEach-Object { Write-Host "  $_" }
+            exit 1
+          }
+          Write-Host 'CONFIG CONSISTENCY: PASS (buildtype=release, werror=false, enable_tracy=false, enable_tests=false, enable_multithreaded_device=true for x86+x64)'
+
+      - name: Unit regression (shared-header unit tests, no real D3D9 needed)
+        run: cmd /c "tests\unit\build-and-run-unit.cmd"
+
+      - name: Compile render-regression (compile check only; run needs real GPU)
+        run: cmd /c "tests\render-regression\build-render-regression.cmd ${{ github.workspace }}\build-output\render-check"
+
+      - name: Compile boundary probe (compile check only; run needs real d3d9 pair)
+        run: cmd /c "tests\boundary\build-boundary.cmd"
