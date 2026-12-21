@@ -1,7 +1,89 @@
 # BVE ResourceBridge
 
-BVE Trainsim 5.8（x86）と BveEX 上で動作する、D3D9 中継（ブリッジ）コンポーネントです。
+BVE ResourceBridge は BVE Trainsim 5.8 用の BveEX 拡張機能です。風景や運転台の描画を
+64 ビットの別プロセスに任せ、BVE 本体が使えるアドレス空間に余裕を持たせます。
+車両や保安装置のプラグインはこれまでどおり BVE 本体で動作します。
+
 作者: bellpepper0606 ／ バージョン: 1.0.0-beta ／ 自作部分: MIT License（[LICENSE](LICENSE)）
+
+- [配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/) ・ [GitHub Releases](https://github.com/bellpepper0606/BveResourceBridge/releases)
+- 通常の利用にソースコードのビルドは不要です。配布状況や導入手順は配布ページで確認してください。
+
+## 必要環境
+
+- BVE Trainsim 5.8（x86）
+- BveEX 2.0 系（BveEX / BveEx.PluginHost は同梱しません。[動作環境](#動作環境)を参照）
+- 64 ビット版 Windows
+- BVE6 は対象外です。
+
+## ご注意：ログの保存先
+
+Windows のユーザープロファイルのパスに日本語などが含まれる場合は、ログの保存先を
+確認してください。
+
+ログの保存先 `%LOCALAPPDATA%\BveResourceBridge\logs` のフルパスに ASCII 以外の文字
+（日本語など）が含まれる場合、または 240 文字を超える場合、描画処理の分離は
+有効になりません。[確認方法](docs/known-limitations.md#ログ保存先の制限)
+
+## 導入と撤去
+
+- 通常は[配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/)の案内に従ってインストーラーを使用してください。
+- 手動で配置する場合は、後述の構成図と `package.txt` の LAYOUT に従ってください
+  （拡張 1 DLL を `<BveEx>\2.0\Extensions\` 直下、payload は指定ディレクトリ）。
+- 撤去: 通常アンインストーラーは所有する導入物を撤去しますが、**設定（config.txt）
+  とログは既定で保持します**（保持の既定は Yes）。詳細は
+  [installer/README.md](installer/README.md) を参照してください。
+
+## 既知の制限
+
+- 描画した画像を読み戻す拡張機能を併用すると、表示が乱れる場合があります。
+  初回はそのような拡張機能を無効にしてお試しください。
+  [1×1 面の読み戻しなど、既知の制限の詳細](docs/known-limitations.md)
+- 効果は路線や車両によって異なります。フレームレートの向上や、パソコン全体の
+  メモリ使用量の削減を保証するものではありません。
+- クライアント/サーバーは**ペアで運用**します。バージョン文字列は全世代で同一
+  （`remix-main+19a5cf77`）です。ペアは PairId と SHA-256 で確認してください。
+  異なる世代のペア混在は非対応です。
+- 境界試験と描画回帰には実際の D3D9 を使用しました。BVE6 非干渉試験は模擬環境で行い、
+  BVE 本体は起動していません。詳細は[試験ガイド](docs/testing.md)を参照してください。
+- Tracy プロファイラー有効ビルド、上流の NvRemixLauncher、gametargets 構成は
+  本リポジトリ未収録です（[docs/build.md](docs/build.md)）。
+
+## 不具合報告
+
+画面の乱れや起動時のエラーなどは、**[X の @bellpepper0606](https://x.com/bellpepper0606) 宛ての DM** でお知らせください。
+X をお使いでない方は、[お問い合わせフォーム](https://bellpepper0606.github.io/contact.html)もご利用いただけます。
+
+どの場面で、何をしたときに、どうなったかをお知らせください。
+分かれば BVE ResourceBridge のバージョンも添えてください。
+
+画像やログを送る前に、**ユーザー名や個人のフォルダー名を伏せてください**。
+ログは `%LOCALAPPDATA%\BveResourceBridge\logs\` にあります。該当箇所だけで構いません。
+最新の受付案内は[配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/)をご覧ください。
+
+## ライセンス
+
+- **本プラグインの自作部分**（BveEX 拡張、PowerShell ツール、設定マニフェスト生成、
+  独自設定、ドキュメント、および NVIDIA 由来コードへの自作改変分）:
+  MIT License、Copyright (c) 2026 bellpepper0606。原文は [LICENSE](LICENSE)。
+  作者が権利を有し許諾できる範囲のみ適用。MIT の条件内であれば、本プラグインの
+  自作部分の商用利用・改変・再配布・販売を認めます。ResourceBridge 作者への
+  個別許諾の申請・事前連絡・報告・料金は不要です。
+- **上流・第三者部分**にはそれぞれの原ライセンスが適用されます（NVIDIA Bridge
+  MIT、Microsoft Detours MIT、Tracy BSD-3、上流 ThirdPartyLicenses 等）。
+  一括再許諾はありません。詳細は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+  と [licenses/](licenses/)（同梱するライセンス・通知 10 文書）を参照。
+- BveEX / BveEx.PluginHost は非同梱。利用条件は
+  [BveEX 公式ライセンス案内](https://bveex.okaoka-depot.com/support/license)
+  を参照してください（BveEX 本体の利用条件は BveEX 本体に独立して適用されます）。
+- BVE Trainsim 本体も非同梱。公式配布元から別途インストールしてください。
+  BVE Trainsim の利用条件は独立して適用されます（BveEX のライセンス案内の
+  管轄外）。
+- **本プロジェクトの MIT License は、BveEX 本体（BveEx.PluginHost 等）や
+  BVE Trainsim 本体の利用を許諾するものではありません。** MIT ライセンスは
+  本プラグインの自作部分にのみ適用されます。
+
+## 技術的な構成（開発者向け）
 
 このリポジトリは**公開用ソース**です。製品インストーラーのソースは `installer/`
 に収められています。インストーラーの詳細（ビルド手順・成果物・TestBuild）は
@@ -85,65 +167,6 @@ BVE ResourceBridge は、BVE Trainsim 5.8（x86）の Direct3D9 呼び出しを 
 
 - ブリッジの対象は **BVE Trainsim 5.8（x86）のみ**です。BVE6 では拡張の説明文に
   対象外であることを表示し、設定の読み取り・ログ出力・ブリッジのロードは行いません。
-
-## 導入と撤去
-
-- 導入（インストーラー）のソースは `installer/` に収められています。ビルド手順・
-  成果物・TestBuild の扱いは [installer/README.md](installer/README.md) を参照してください。
-- 手動構成する場合の配置は上記の構成図・`package.txt` の LAYOUT に従ってください
-  （拡張 1 DLL を `<BveEx>\2.0\Extensions\` 直下、payload は指定ディレクトリ）。
-- 撤去: 通常アンインストーラーは所有する導入物を撤去しますが、**設定（config.txt）
-  とログは既定で保持します**（保持の既定は Yes）。詳細は
-  [installer/README.md](installer/README.md) を参照してください。
-
-## 既知の制限
-
-- 描画した画像を読み戻す拡張機能を併用すると、表示が乱れる場合があります。
-  初回はそのような拡張機能を無効にしてお試しください。
-  [1×1 面の読み戻しなど、既知の制限の詳細](docs/known-limitations.md)
-- 効果は路線や車両によって異なります。フレームレートの向上や、パソコン全体の
-  メモリ使用量の削減を保証するものではありません。
-- クライアント/サーバーは**ペアで運用**します。バージョン文字列は全世代で同一
-  （`remix-main+19a5cf77`）です。ペアは PairId と SHA-256 で確認してください。
-  異なる世代のペア混在は非対応です。
-- 境界試験と描画回帰には実際の D3D9 を使用しました。BVE6 非干渉試験は模擬環境で行い、
-  BVE 本体は起動していません。詳細は[試験ガイド](docs/testing.md)を参照してください。
-- Tracy プロファイラー有効ビルド、上流の NvRemixLauncher、gametargets 構成は
-  本リポジトリ未収録です（[docs/build.md](docs/build.md)）。
-
-## 不具合報告
-
-画面の乱れや起動時のエラーなどは、**[X の @bellpepper0606](https://x.com/bellpepper0606) 宛ての DM** でお知らせください。
-X をお使いでない方は、[お問い合わせフォーム](https://bellpepper0606.github.io/contact.html)もご利用いただけます。
-
-どの場面で、何をしたときに、どうなったかをお知らせください。
-分かれば BVE ResourceBridge のバージョンも添えてください。
-
-画像やログを送る前に、**ユーザー名や個人のフォルダー名を伏せてください**。
-ログは `%LOCALAPPDATA%\BveResourceBridge\logs\` にあります。該当箇所だけで構いません。
-最新の受付案内は[配布ページ](https://bellpepper0606.github.io/bve/ResourceBridge/)をご覧ください。
-
-## ライセンス
-
-- **本プラグインの自作部分**（BveEX 拡張、PowerShell ツール、設定マニフェスト生成、
-  独自設定、ドキュメント、および NVIDIA 由来コードへの自作改変分）:
-  MIT License、Copyright (c) 2026 bellpepper0606。原文は [LICENSE](LICENSE)。
-  作者が権利を有し許諾できる範囲のみ適用。MIT の条件内であれば、本プラグインの
-  自作部分の商用利用・改変・再配布・販売を認めます。ResourceBridge 作者への
-  個別許諾の申請・事前連絡・報告・料金は不要です。
-- **上流・第三者部分**にはそれぞれの原ライセンスが適用されます（NVIDIA Bridge
-  MIT、Microsoft Detours MIT、Tracy BSD-3、上流 ThirdPartyLicenses 等）。
-  一括再許諾はありません。詳細は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-  と [licenses/](licenses/)（同梱するライセンス・通知 10 文書）を参照。
-- BveEX / BveEx.PluginHost は非同梱。利用条件は
-  [BveEX 公式ライセンス案内](https://bveex.okaoka-depot.com/support/license)
-  を参照してください（BveEX 本体の利用条件は BveEX 本体に独立して適用されます）。
-- BVE Trainsim 本体も非同梱。公式配布元から別途インストールしてください。
-  BVE Trainsim の利用条件は独立して適用されます（BveEX のライセンス案内の
-  管轄外）。
-- **本プロジェクトの MIT License は、BveEX 本体（BveEx.PluginHost 等）や
-  BVE Trainsim 本体の利用を許諾するものではありません。** MIT ライセンスは
-  本プラグインの自作部分にのみ適用されます。
 
 ## ビルド方法
 
