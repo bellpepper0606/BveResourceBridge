@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to the BVE ResourceBridge source repository are documented
-in this file. The product version is 1.0.1-beta.
+in this file. The product version is 1.0.2-beta.
 
 ## 1.0.2-beta (pre-release)
 
@@ -33,7 +33,10 @@ clientChannelMemSize".
 - `src/Bridge/src/server/main.cpp` `ReturnSurfaceDataToClientLocked`: the
   response-ring pre-check compared a byte count against a ring size expressed in
   32-bit ELEMENTS, making the effective read-back limit four times smaller than
-  the ring. It now compares bytes with bytes.
+  the ring. It now compares bytes with bytes, so the read-back limit is the
+  response ring itself. The configured `serverChannelMemSize` default is NOT
+  changed; only the comparison was wrong. Read-backs larger than the response
+  ring still fail with `D3DERR_INVALIDCALL`.
 
 ### Added
 
@@ -42,7 +45,10 @@ clientChannelMemSize".
   configured `clientChannelMemSize` is honored).
 - `tests/large-transfer/` — 17-case capacity suite (32/64/128/256 MiB plus
   boundary, partial-rect, pitch, block-compressed, DISCARD, ring-wrap and
-  recreate cases), judged byte for byte against a stock D3D9 baseline.
+  recreate cases), judged byte for byte against a stock D3D9 baseline. For a
+  surface whose full-surface response does not fit the response ring, four
+  64x64 regions are copied on the server and compared, so the pixel comparison
+  covers those extracted regions, not the whole surface.
 
 ### Verification
 
@@ -53,6 +59,14 @@ clientChannelMemSize".
   the D3D9 compatibility suite stays at 16/16, the draw-rendering regression at
   52/52, the unit regression at 98/98 and the transfer-size boundary probe at
   8/8.
+- Pixel comparison: transfers whose full-surface response fits the response ring
+  are compared byte for byte. For the larger sizes the response ring cannot hold
+  the full surface, so four 64x64 regions are copied on the server with
+  `StretchRect` and compared; the claim is limited to those regions.
+- On-device: a scenario that loads 8192x4096 (128 MiB) surfaces transferred
+  them in 32 parts with no buffer error and no `D3DERR_INVALIDCALL`.
+- Ordinary-size throughput (200 x 1 MiB uploads, three runs each): 47/47/47 ms
+  before, 47/46/47 ms after. No regression was observed in this measurement.
 
 ## 1.0.1-beta (pre-release)
 
