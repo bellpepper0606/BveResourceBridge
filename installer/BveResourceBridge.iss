@@ -27,7 +27,7 @@
 ; ============================================================================
 
 #define AppName "BVE ResourceBridge"
-#define AppVersion "1.0.1-beta"
+#define AppVersion "1.0.2-beta"
 #define AppPublisherName "bellpepper0606"
 #define AppCopyright "Copyright © 2026 bellpepper0606"
 #define AppIdProd "23416015-689D-46A8-B7D0-16575C807D57"
@@ -54,14 +54,14 @@ AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-; --- release metadata (public 1.0.1-beta candidate) ---
+; --- release metadata (public 1.0.2-beta candidate) ---
 AppPublisher={#AppPublisherName}
 VersionInfoCompany={#AppPublisherName}
 VersionInfoCopyright={#AppCopyright}
 VersionInfoProductName={#AppName}
 VersionInfoDescription=BVE ResourceBridge セットアップ
-VersionInfoVersion=1.0.1.0
-VersionInfoTextVersion=1.0.1-beta
+VersionInfoVersion=1.0.2.0
+VersionInfoTextVersion=1.0.2-beta
 DefaultDirName={localappdata}\Programs\BveResourceBridge
 DisableProgramGroupPage=yes
 DisableWelcomePage=yes
@@ -84,14 +84,14 @@ SolidCompression=yes
 #ifdef TestBuild
 OutputDir=output
 #ifdef DpiTest
-OutputBaseFilename=BVE-ResourceBridge-1.0.1-beta-Setup-Test-Dpi
+OutputBaseFilename=BVE-ResourceBridge-1.0.2-beta-Setup-Test-Dpi
 #else
-OutputBaseFilename=BVE-ResourceBridge-1.0.1-beta-Setup-Test
+OutputBaseFilename=BVE-ResourceBridge-1.0.2-beta-Setup-Test
 #endif
 CreateUninstallRegKey=no
 #else
 OutputDir=candidate
-OutputBaseFilename=BVE-ResourceBridge-1.0.1-beta-Setup
+OutputBaseFilename=BVE-ResourceBridge-1.0.2-beta-Setup
 CreateUninstallRegKey=yes
 #endif
 

@@ -44,6 +44,7 @@
 #include "util_sharedheap.h"
 #include "util_sharedmemory.h"
 #include "util_texture_and_volume.h"
+#include "util_transfer_chunking.h"
 #include "util_version.h"
 
 #include "log/log.h"
@@ -313,6 +314,48 @@ HRESULT ReturnSurfaceDataToClient(IDirect3DSurface9* pReturnSurfaceData, HRESULT
   return hresult;
 }
 
+// Fix (field): an upload whose payload is larger than the client -> server data
+// ring cannot travel inside ONE command (the server only starts reading a
+// command's data after its header is published, so a bigger command would
+// deadlock against the ring's overwrite protection). It is therefore sent as a
+// sequence of IDirect3DSurface9_UnlockRectChunk parts. The server keeps ONE
+// real LockRect open across the whole sequence and completes it with a single
+// UnlockRect on the last part, which also keeps D3DLOCK_DISCARD semantics: the
+// discard happens once, when the first part locks the surface.
+struct PendingSurfaceUpload {
+  IDirect3DSurface9* surface = nullptr;
+  D3DLOCKED_RECT lockedRect{};
+  D3DFORMAT format = D3DFMT_UNKNOWN;
+  size_t rowSize = 0;
+  size_t numRows = 0;
+  size_t rowsWritten = 0;
+  uint32_t chunkCount = 0;
+  bool locked = false;
+  bool failed = false;
+};
+
+static PendingSurfaceUpload g_pendingUpload;
+
+// Closes a partially applied upload: releases the real lock (if it is still
+// held) and reports rows that never arrived.
+static void FinishPendingUpload(const char* reason) {
+  if (g_pendingUpload.surface == nullptr && !g_pendingUpload.locked) {
+    return;
+  }
+  if (g_pendingUpload.locked && g_pendingUpload.surface != nullptr) {
+    const HRESULT hr = g_pendingUpload.surface->UnlockRect();
+    if (FAILED(hr)) {
+      Logger::err(format_string("FinishPendingUpload(%s): UnlockRect failed: 0x%08lX",
+                                reason, (unsigned long) hr));
+    }
+  }
+  if (g_pendingUpload.rowsWritten != g_pendingUpload.numRows) {
+    Logger::err(format_string("FinishPendingUpload(%s): %zd of %zd rows were applied.",
+                              reason, g_pendingUpload.rowsWritten, g_pendingUpload.numRows));
+  }
+  g_pendingUpload = PendingSurfaceUpload{};
+}
+
 // Fix (field): readback helper for the client's READONLY LockRect path (and
 // backbuffer screenshots). Stock semantics first: ONE
 // real LockRect with the client's flags - non-lockable surfaces fail with
@@ -337,9 +380,16 @@ static HRESULT ReturnSurfaceDataToClientLocked(IDirect3DSurface9* pSurface, DWOR
   }
 
   // Ring pre-check (response channel = DeviceBridge writer on the server).
+  // A response can only be ONE blob: the client learns about the response from
+  // the command queue, and that header is pushed after the payload, so the
+  // server must never need the client to drain the ring while it is still
+  // writing. Oversized read-backs are refused up front (the client sees
+  // INVALIDCALL) instead of overflowing the ring.
   const size_t totalSize =
     bridge_util::calcTotalSizeOfRect(desc.Width, desc.Height, desc.Format);
-  const size_t ringBytes = DeviceBridge::getWriterChannel().data->get_total_size();
+  // get_total_size() is expressed in 32-bit ELEMENTS, not bytes.
+  const size_t ringBytes =
+    DeviceBridge::getWriterChannel().data->get_total_size() * sizeof(uint32_t);
   if (totalSize + sizeof(uint32_t) >= ringBytes) {
     Logger::err(format_string("ReturnSurfaceDataToClientLocked: surface %ux%u fmt=%u "
                               "(%zd bytes) exceeds the %zd-byte response ring; not transferring.",
@@ -2870,10 +2920,6 @@ void ProcessDeviceCommandQueue() {
         PULL_OBJ(RECT, pRect);
         PULL_D(Flags);
         const auto pSurface = (IDirect3DSurface9*) gpD3DResources[pHandle];
-        // Now lock the rect so we can copy the data into it
-        D3DLOCKED_RECT lockedRect;
-        auto hresult = pSurface->LockRect(OUT & lockedRect, IN pRect, IN Flags);
-        assert(S_OK == hresult);
         // Copy the data over
         const uint32_t width = pRect->right - pRect->left;
         const uint32_t height = pRect->bottom - pRect->top;
@@ -2881,27 +2927,137 @@ void ProcessDeviceCommandQueue() {
         PULL_D(IncomingPitch);
         const D3DFORMAT format = (D3DFORMAT) dFormat;
         const size_t rowSize = bridge_util::calcRowSize(width, format);
-        void* pData = nullptr;
         // If we're using the shared heap, then pData will be pointing
         // to the equivalent of a fully allocated pitch line. If we're
-        // using the data queue then we've only allocated just enough 
-        // space as the requested rect would fill. 
+        // using the data queue then we've only allocated just enough
+        // space as the requested rect would fill.
         const bool useSharedHeap = Commands::IsDataInSharedHeap(rpcHeader.flags);
+        // Fix (field): LockRect may legitimately fail (e.g. a non-lockable
+        // surface); consume the payload FIRST so the ring stays in sync, then
+        // log instead of asserting in a release build.
+        D3DLOCKED_RECT lockedRect;
+        auto hresult = pSurface->LockRect(OUT & lockedRect, IN pRect, IN Flags);
+        void* pData = nullptr;
         if (useSharedHeap) {
           PULL_U(allocId);
           const size_t byteOffset = bridge_util::calcImageByteOffset(IncomingPitch, *pRect, format);
           pData = SharedHeap::getBuf(allocId) + byteOffset;
         } else {
           size_t pulledSize = DeviceBridge::get_data(&pData);
-          const size_t numRows = bridge_util::calcStride(height, format);
-          assert(pulledSize == numRows * IncomingPitch);
+          const size_t expectedRows = bridge_util::calcStride(height, format);
+          if (pulledSize != expectedRows * IncomingPitch) {
+            Logger::err(format_string("IDirect3DSurface9_UnlockRect: payload size %zd != %zd (%ux%u fmt=%u).",
+                                      pulledSize, expectedRows * (size_t)IncomingPitch,
+                                      width, height, (unsigned) format));
+          }
         }
-        FOR_EACH_RECT_ROW(lockedRect, height, format,
-          memcpy(ptr, (PBYTE) pData + y * IncomingPitch, rowSize);
-        )
+        if (FAILED(hresult) || lockedRect.pBits == nullptr) {
+          Logger::err(format_string("IDirect3DSurface9_UnlockRect: LockRect failed (0x%08lX) for "
+                                    "%ux%u fmt=%u; dropping the uploaded data.",
+                                    (unsigned long) hresult, width, height, (unsigned) format));
+        } else if (pData != nullptr) {
+          FOR_EACH_RECT_ROW(lockedRect, height, format,
+            memcpy(ptr, (PBYTE) pData + y * IncomingPitch, rowSize);
+          )
+        }
         hresult = pSurface->UnlockRect();
         assert(SUCCEEDED(hresult));
 
+        break;
+      }
+      case IDirect3DSurface9_UnlockRectChunk:
+      {
+        // Fix (field): one part of an upload that is larger than the data ring
+        // (see PendingSurfaceUpload above). The surface is locked once on the
+        // first part and unlocked once after the last part.
+        GET_HND(pHandle);
+        PULL_OBJ(RECT, pRect);
+        PULL_D(Flags);
+        PULL_D(dFormat);
+        PULL_D(IncomingPitch);
+        PULL_U(chunkIndex);
+        PULL_U(chunkCount);
+        const auto pSurface = (IDirect3DSurface9*) gpD3DResources[pHandle];
+        const D3DFORMAT format = (D3DFORMAT) dFormat;
+        const uint32_t width = pRect->right - pRect->left;
+        const uint32_t height = pRect->bottom - pRect->top;
+        const size_t rowSize = bridge_util::calcRowSize(width, format);
+        const size_t numRows = bridge_util::calcStride(height, format);
+        HRESULT partResult = S_OK;
+
+        if (chunkIndex == 0) {
+          // A previous sequence that never finished (client died mid-transfer)
+          // must not keep the surface locked.
+          FinishPendingUpload("superseded");
+          g_pendingUpload.surface = pSurface;
+          g_pendingUpload.format = format;
+          g_pendingUpload.rowSize = rowSize;
+          g_pendingUpload.numRows = numRows;
+          g_pendingUpload.chunkCount = chunkCount;
+          if (pSurface == nullptr) {
+            g_pendingUpload.failed = true;
+          } else {
+            // The client's flags are applied ONCE here: this is the single
+            // real lock of the whole upload, so D3DLOCK_DISCARD keeps its
+            // meaning for the complete surface.
+            const HRESULT lockHr = pSurface->LockRect(OUT & g_pendingUpload.lockedRect, IN pRect, IN Flags);
+            if (FAILED(lockHr)) {
+              Logger::err(format_string("IDirect3DSurface9_UnlockRectChunk: LockRect failed "
+                                        "(0x%08lX) for %ux%u fmt=%u; dropping the upload.",
+                                        (unsigned long) lockHr, width, height, (unsigned) format));
+              g_pendingUpload.failed = true;
+              partResult = lockHr;
+            } else {
+              g_pendingUpload.locked = true;
+            }
+          }
+          if (pSurface == nullptr) {
+            partResult = D3DERR_INVALIDCALL;
+          }
+        } else if (g_pendingUpload.surface != pSurface
+                   || g_pendingUpload.chunkCount != chunkCount
+                   || g_pendingUpload.numRows != numRows
+                   || g_pendingUpload.rowSize != rowSize
+                   || g_pendingUpload.format != format) {
+          Logger::err(format_string("IDirect3DSurface9_UnlockRectChunk: part %u/%u does not match "
+                                    "the pending upload; dropping it.",
+                                    chunkIndex + 1, chunkCount));
+          g_pendingUpload.failed = true;
+          partResult = D3DERR_INVALIDCALL;
+        }
+
+        void* pData = nullptr;
+        const size_t pulledSize = DeviceBridge::get_data(&pData);
+        if (!g_pendingUpload.failed && pData != nullptr && IncomingPitch != 0) {
+          const size_t rows = pulledSize / IncomingPitch;
+          if ((pulledSize % IncomingPitch) != 0
+              || (g_pendingUpload.rowsWritten + rows) > g_pendingUpload.numRows) {
+            Logger::err(format_string("IDirect3DSurface9_UnlockRectChunk: part %u/%u carries %zd "
+                                      "bytes (pitch %u) that do not fit the remaining %zd rows.",
+                                      chunkIndex + 1, chunkCount, pulledSize, IncomingPitch,
+                                      g_pendingUpload.numRows - g_pendingUpload.rowsWritten));
+            g_pendingUpload.failed = true;
+            partResult = D3DERR_INVALIDCALL;
+          } else {
+            for (size_t y = 0; y < rows; ++y) {
+              PBYTE dstRow = (PBYTE) g_pendingUpload.lockedRect.pBits
+                             + (g_pendingUpload.rowsWritten + y) * g_pendingUpload.lockedRect.Pitch;
+              memcpy(dstRow,
+                     (PBYTE) pData + y * IncomingPitch, rowSize);
+            }
+            g_pendingUpload.rowsWritten += rows;
+          }
+        }
+
+        if (chunkIndex + 1 >= chunkCount) {
+          FinishPendingUpload("completed");
+        }
+        // The client waits for this before producing the next part, so the
+        // ring never holds more than one part of unread data.
+        {
+          ServerMessage r(Commands::Bridge_Response, currentUID);
+          r.send_data(partResult);
+        }
         break;
       }
       case IDirect3DSurface9_GetDC:

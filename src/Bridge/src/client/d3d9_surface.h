@@ -26,6 +26,7 @@
 #include <unknwn.h>
 #include <d3d9.h>
 #include "util_gdi.h"
+#include "util_transfer_chunking.h"
 
 #include <queue>
 #include <type_traits>
@@ -130,5 +131,9 @@ private:
   static RECT resolveLockInfoRect(const RECT* const pRect, const D3DSURFACE_DESC& desc);
   void* getBufPtr(const int pitch, const RECT& rect);
   void sendDataToServer(const LockInfo& lockInfo) const;
+  // Fix (field): chunk limits derived from the ACTUAL client -> server data
+  // ring, so the split adapts to a configured clientChannelMemSize instead of
+  // assuming the default.
+  static bridge_util::TransferChunkLimits getUploadChunkLimits();
   static std::tuple<size_t, size_t> getRectDimensions(const RECT& box);
 };

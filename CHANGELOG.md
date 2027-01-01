@@ -3,6 +3,57 @@
 All notable changes to the BVE ResourceBridge source repository are documented
 in this file. The product version is 1.0.1-beta.
 
+## 1.0.2-beta (pre-release)
+
+Surface transfers larger than the IPC data ring are now supported. A vehicle
+texture at 2048x16384 (128 MiB at 32 bpp) used to exceed the 96 MiB client ring
+and abort the host process with "The host application has tried to write data
+larger than one of the RTX Remix Bridge's buffers. Buffer Option:
+clientChannelMemSize".
+
+### Fixed
+
+- `src/Bridge/src/client/d3d9_surface.cpp` `Direct3DSurface9_LSS::sendDataToServer`:
+  an upload is now split into row-aligned parts when its payload exceeds what a
+  single data-queue blob may carry. Parts are sent as
+  `IDirect3DSurface9_UnlockRectChunk` commands, each acknowledged by the server
+  before the next one is produced, so at most one part of unread data is ever in
+  the ring. A single command can never carry more than one ring's worth of
+  payload (the server starts reading a command's data only after its header is
+  published), which is why the split is at the command level and not just at the
+  blob level. Transfers that already fit keep the historical single-blob wire
+  format, byte for byte.
+- `src/Bridge/src/server/main.cpp` `IDirect3DSurface9_UnlockRectChunk`: the
+  server keeps ONE real `LockRect` open across the parts and completes it with a
+  single `UnlockRect`, so `D3DLOCK_DISCARD` keeps its meaning for the whole
+  surface. A sequence that is superseded (client died mid-transfer) releases the
+  pending lock instead of leaking it. `IDirect3DSurface9_UnlockRect` now consumes
+  its payload before reporting a failed `LockRect`, instead of asserting in a
+  release build.
+- `src/Bridge/src/server/main.cpp` `ReturnSurfaceDataToClientLocked`: the
+  response-ring pre-check compared a byte count against a ring size expressed in
+  32-bit ELEMENTS, making the effective read-back limit four times smaller than
+  the ring. It now compares bytes with bytes.
+
+### Added
+
+- `src/Bridge/src/util/util_transfer_chunking.h` — pure planning logic for the
+  row-aligned split (sizes derived from the actual ring capacity, so a
+  configured `clientChannelMemSize` is honored).
+- `tests/large-transfer/` — 17-case capacity suite (32/64/128/256 MiB plus
+  boundary, partial-rect, pitch, block-compressed, DISCARD, ring-wrap and
+  recreate cases), judged byte for byte against a stock D3D9 baseline.
+
+### Verification
+
+- The 128 MiB case reproduces the original abort with the previous pair (the
+  process blocks on the error dialog and the client log records the
+  `clientChannelMemSize` message) and passes with this build.
+- 17/17 large-transfer cases pass with the product pair and with stock D3D9;
+  the D3D9 compatibility suite stays at 16/16, the draw-rendering regression at
+  52/52, the unit regression at 98/98 and the transfer-size boundary probe at
+  8/8.
+
 ## 1.0.1-beta (pre-release)
 
 Pre-release built from the public sources with two client-side

@@ -443,6 +443,15 @@ namespace Commands {
     IDirect3DQuery9_GetDataSize,
     IDirect3DQuery9_Issue,
     IDirect3DQuery9_GetData,
+
+    // Fix (field): one part of a surface upload whose payload is larger than
+    // the client -> server data ring. A single command's payload can never be
+    // larger than the ring (the server only consumes data once the command
+    // header is published), so an oversized surface is uploaded as a sequence
+    // of these parts; the server keeps ONE real LockRect open across the
+    // sequence and completes it with a single UnlockRect on the last part.
+    // Appended at the end so every existing command keeps its value.
+    IDirect3DSurface9_UnlockRectChunk,
   };
 
   // Maybe this will be useful...  
@@ -860,6 +869,7 @@ namespace Commands {
     case IDirect3DQuery9_GetDataSize: return "IDirect3DQuery9_GetDataSize";
     case IDirect3DQuery9_Issue: return "IDirect3DQuery9_Issue";
     case IDirect3DQuery9_GetData: return "IDirect3DQuery9_GetData";
+    case IDirect3DSurface9_UnlockRectChunk: return "IDirect3DSurface9_UnlockRectChunk";
 
     default: return "Unknown Command";
     }
@@ -881,6 +891,7 @@ namespace Commands {
   inline bool IsDataReserved(Flags flags) {
     return (flags & FlagBits::DataIsReserved) != 0;
   }
+
 }
 
 struct Header {

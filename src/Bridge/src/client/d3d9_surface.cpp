@@ -30,6 +30,7 @@
 #include "d3d9_surfacebuffer_helper.h"
 #include "util_bridge_assert.h"
 #include "util_gdi.h"
+#include "util_transfer_chunking.h"
 
 Direct3DSurface9_LSS::Direct3DSurface9_LSS(BaseDirect3DDevice9Ex_LSS* const pDevice,
                                            const D3DSURFACE_DESC& desc, bool isBackBuffer)
@@ -473,7 +474,96 @@ void* Direct3DSurface9_LSS::getBufPtr(const int pitch, const RECT& rect) {
 }
 
 void Direct3DSurface9_LSS::sendDataToServer(const LockInfo& lockInfo) const {
-  const auto dataFlag = m_bUseSharedHeap ? Commands::FlagBits::DataInSharedHeap : 0;
+  const auto [width, height] = getRectDimensions(lockInfo.rect);
+  const size_t rowSize = bridge_util::calcRowSize(static_cast<uint32_t>(width), m_desc.Format);
+  const size_t numRows = bridge_util::calcStride(static_cast<uint32_t>(height), m_desc.Format);
+
+  // Fix (field): a surface larger than one blob's worth of ring space used to
+  // be sent as a single begin_data_blob() and killed the host process with the
+  // "data larger than one of the RTX Remix Bridge's buffers" message. Plan a
+  // row-aligned split instead. Transfers that already fit keep the historical
+  // one-blob wire format, so ordinary textures are byte-identical on the wire.
+  bridge_util::TransferChunkPlan plan;
+  if (!m_bUseSharedHeap) {
+    plan = bridge_util::planTransfer(rowSize, numRows, getUploadChunkLimits());
+  }
+  if (!m_bUseSharedHeap && !plan.fits) {
+    // Not reachable with D3D9's texture size limits (a single row would have
+    // to exceed half the ring), logged so a future configuration change is
+    // diagnosable instead of silently terminating in the ring handler.
+    Logger::err(format_string("sendDataToServer(): one row (%zd bytes) does not fit the "
+                              "client data ring; this upload cannot be split.", rowSize));
+  }
+
+  if (!m_bUseSharedHeap && plan.chunked) {
+    // Multiple commands: the ring cannot carry more than one ring's worth of
+    // payload inside a single command, because the server only starts reading
+    // a command's data after its header is published.
+    const uint8_t* const rowBase = static_cast<const uint8_t*>(lockInfo.lockedRect.pBits);
+    const size_t pitch = static_cast<size_t>(lockInfo.lockedRect.Pitch);
+    Logger::info(format_string("sendDataToServer(): surface %zux%zu needs %zd bytes, "
+                               "which exceeds one data-queue blob; sending %zd parts of up to %zd bytes.",
+                               width, height, plan.totalBytes(), plan.chunkCount,
+                               plan.rowsPerChunk * rowSize));
+    size_t row = 0;
+    for (size_t chunk = 0; chunk < plan.chunkCount; ++chunk) {
+      const size_t rows = plan.rowsInChunk(chunk);
+      const size_t bytes = rows * rowSize;
+      UID uid = 0;
+      bool sent = false;
+      {
+        ClientMessage c(Commands::IDirect3DSurface9_UnlockRectChunk, getId());
+        uid = c.get_uid();
+        c.send_data(sizeof(RECT), &lockInfo.rect);
+        c.send_data(lockInfo.flags);
+        c.send_data(m_desc.Format);
+        c.send_data(rowSize);
+        c.send_data(static_cast<uint32_t>(chunk));
+        c.send_data(static_cast<uint32_t>(plan.chunkCount));
+        if (auto* dst = c.begin_data_blob(bytes)) {
+          for (size_t y = 0; y < rows; ++y) {
+            memcpy(dst, rowBase + (row + y) * pitch, rowSize);
+            dst += rowSize;
+          }
+          c.end_data_blob();
+          sent = true;
+        }
+      }
+      if (!sent) {
+        // The bridge stopped mid-transfer (server gone / bridge disabled).
+        // The remaining parts cannot be sent; the server closes the lock when
+        // the next upload starts.
+        Logger::err(format_string("sendDataToServer(): data queue unavailable while sending "
+                                  "part %zd of %zd (%zd bytes); abandoning the rest of the upload.",
+                                  chunk + 1, plan.chunkCount, bytes));
+        break;
+      }
+      // Wait for the server to APPLY this part before producing the next one.
+      // That keeps at most one part of unread data in the ring, so the
+      // sequence throttles itself instead of running into the ring's
+      // overwrite protection (which cannot make progress mid-transfer).
+      static constexpr uint32_t kPartBudgetMs = 5000;
+      if (Result::Success != waitForServerCommandBounded<BridgeId::Device>(
+              Commands::Bridge_Response, true, uid, kPartBudgetMs)) {
+        Logger::err(format_string("sendDataToServer(): no response for part %zd of %zd; "
+                                  "abandoning the rest of the upload.",
+                                  chunk + 1, plan.chunkCount));
+        break;
+      }
+      const HRESULT partResult = (HRESULT) DeviceBridge::get_data();
+      DeviceBridge::pop_front();
+      if (FAILED(partResult)) {
+        Logger::err(format_string("sendDataToServer(): server rejected part %zd of %zd (0x%08lX); "
+                                  "abandoning the rest of the upload.",
+                                  chunk + 1, plan.chunkCount, (unsigned long) partResult));
+        break;
+      }
+      row += rows;
+    }
+    return;
+  }
+
+  const Commands::Flags dataFlag = m_bUseSharedHeap ? Commands::FlagBits::DataInSharedHeap : 0;
   {
     ClientMessage c(Commands::IDirect3DSurface9_UnlockRect, getId(), dataFlag);
     c.send_data(sizeof(RECT), &lockInfo.rect);
@@ -483,15 +573,14 @@ void Direct3DSurface9_LSS::sendDataToServer(const LockInfo& lockInfo) const {
       c.send_data(lockInfo.lockedRect.Pitch);
       c.send_data(lockInfo.bufId);
     } else {
-      const auto [width, height] = getRectDimensions(lockInfo.rect);
-      const size_t totalSize = bridge_util::calcTotalSizeOfRect(width, height, m_desc.Format);
-      const size_t rowSize = bridge_util::calcRowSize(width, m_desc.Format);
       c.send_data(rowSize);
-      if (auto* blobPacketPtr = c.begin_data_blob(totalSize)) {
-        FOR_EACH_RECT_ROW(lockInfo.lockedRect, height, m_desc.Format, {
-          memcpy(blobPacketPtr, ptr, rowSize);
+      if (auto* blobPacketPtr = c.begin_data_blob(plan.totalBytes())) {
+        const uint8_t* const rowBase = static_cast<const uint8_t*>(lockInfo.lockedRect.pBits);
+        const size_t pitch = static_cast<size_t>(lockInfo.lockedRect.Pitch);
+        for (size_t y = 0; y < numRows; ++y) {
+          memcpy(blobPacketPtr, rowBase + y * pitch, rowSize);
           blobPacketPtr += rowSize;
-        });
+        }
         c.end_data_blob();
       }
     }
@@ -502,6 +591,13 @@ void Direct3DSurface9_LSS::sendDataToServer(const LockInfo& lockInfo) const {
       SharedHeap::deallocate(lockInfo.discardBufId);
     }
   }
+}
+
+bridge_util::TransferChunkLimits Direct3DSurface9_LSS::getUploadChunkLimits() {
+  // Usable payload bytes of the client -> server data ring (the ring is sized
+  // from clientChannelMemSize and is expressed in 32-bit elements).
+  const size_t ringElements = DeviceBridge::getWriterChannel().data->get_total_size();
+  return bridge_util::makeUploadChunkLimits(ringElements * sizeof(uint32_t));
 }
 
 std::tuple<size_t, size_t> Direct3DSurface9_LSS::getRectDimensions(const RECT& rect) {

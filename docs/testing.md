@@ -136,6 +136,33 @@ vp-custom: RT 切替後のビューポートが未追従）。シザーは記録
 
 ケース表・判定規則・範囲外は `tests/d3d9-compat/README.md` を参照。
 
+## 7. 大容量サーフェス転送（17 ケース）
+
+`tests/large-transfer/` は、通信リング（既定 96 MiB）を超える大きさのサーフェスを
+正しく転送できるかを確認する独立スイートである。描画面のデータは `UnlockRect` で
+サーバーへ送られ、READONLY の `LockRect` で読み戻されるが、どちらも固定長のリングを
+通るため、1 コマンドで運べる量には上限がある。
+
+```powershell
+cd tests\large-transfer
+.\build-large-transfer.cmd <builddir>   # x86 MSVC ビルド（出力は指定 builddir の下のみ）
+.\run-large-transfer.ps1 -Exe <builddir>\bin\large_transfer-x86.exe -Stock
+.\run-large-transfer.ps1 -Exe <builddir>\bin\large_transfer-x86.exe `
+    -ClientDll <d3d9.dll> -ServerExe <NvRemixBridge.exe> `
+    -ExpectClientSha <sha256> -ExpectServerSha <sha256>
+```
+
+判定は**バイト単位の比較**である。32/64/128/256 MiB の 4 サイズに加え、単一ブロブ
+上限の前後、分割境界の余り、部分矩形、オフスクリーンサーフェス、ブロック圧縮、
+`D3DLOCK_DISCARD` の連続、リング折り返し、連続生成・解放・再生成、通常サイズの
+性能を確認する。全サーフェスの応答が応答リングに収まらない場合は、サーバー側で
+64×64 の領域を小さなサーフェスへ `StretchRect` で写してから読み戻し、その内容を
+比較する。
+
+実測: 製品ペア・標準 D3D9 の双方で 17/17 PASS。旧ペアでは 128 MiB のケースで
+`clientChannelMemSize` のバッファ超過メッセージが出てホストが停止することを再現し、
+本版で解消することを確認した（`tests/large-transfer/README.md`）。
+
 ## 試験に含めないもの
 
 - 配布候補のバイナリ、試験出力、実機ログは同梱しない。
